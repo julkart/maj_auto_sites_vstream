@@ -1,0 +1,37 @@
+# Outils du projet — injectés dans le PATH par mise
+[tools]
+node = "26"
+"npm:@biomejs/biome" = "2.6.9"
+"npm:typescript" = "7.0.2"
+
+# Variables d'environnement (secrets dans .env, ignoré par git)
+[env]
+_.file = ".env"
+
+[tasks.install]
+description = "Installe les dépendances (npm install)"
+run = "npm install"
+
+[tasks.test]
+description = "Lance les tests"
+run = "node --test"
+
+[tasks.lint]
+description = "Lint et format"
+run = "biome check ."
+
+[tasks.lint-fix]
+description = "Corrige le lint et le format"
+run = "biome check --write ."
+
+[tasks.types]
+description = "Vérifie les types (tsc --checkJs)"
+run = "tsc --noEmit -p jsconfig.json"
+
+[tasks.check]
+description = "Tout vérifier"
+depends = ["lint", "types", "test"]
+
+[tasks.run]
+description = "Exécute le programme principal"
+run = "node src/main.js {{ arg.* }}"

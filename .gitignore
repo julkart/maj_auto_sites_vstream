@@ -1,0 +1,14 @@
+# Dépendances
+node_modules/
+
+# Environnement (secrets)
+.env
+
+# Sorties
+coverage/
+dist/
+*.log
+
+# Éditeurs / OS
+.zed/
+.DS_Store

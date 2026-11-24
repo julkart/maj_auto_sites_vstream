@@ -1,0 +1,26 @@
+{
+  "name": "vstream2",
+  "version": "0.1.0",
+  "description": "Web scraping and file-update pipeline with GitHub fetch and SSH deployment",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "imports": {
+    "#shared/*": "./src/shared/*"
+  },
+  "bin": {
+    "vstream2": "./src/main.js"
+  },
+  "dependencies": {
+    "@octokit/rest": "^22.0.1",
+    "cheerio": "^1.2.0",
+    "node-ssh": "^14.0.0",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6"
+  }
+}
