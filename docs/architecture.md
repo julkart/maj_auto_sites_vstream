@@ -60,7 +60,8 @@ vstream2/
    │  ├─ cli.js           # wrapper parseArgs, --help, codes de sortie
    │  ├─ config.js        # charge .env (process.loadEnvFile) + validation zod
    │  ├─ error.js         # erreurs partagées
-   │  └─ logger.js        # pino
+   │  ├─ logger.js        # pino
+   │  └─ tmp.js           # répertoire de travail <tmp système>/.data (os.tmpdir)
    └─ modules/
       ├─ scrape-web/      # main.js  index.js  README.md  test/
       ├─ github/          # (même structure)
@@ -94,16 +95,28 @@ résultat sur l'hôte distant.
 
 ### Variables d'environnement (`.env.example`)
 
-| Variables                                                  | Rôle                                     |
-| ---------------------------------------------------------- | ---------------------------------------- |
-| `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`              | Accès GitHub (dépôt `julkart/vstream2`)  |
-| `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_IDENTITY`         | Connexion SSH (clé, pas de mot de passe) |
-| `SCRAPE_BASE_URL`, `SCRAPE_DELAY_MS`, `SCRAPE_CONCURRENCY` | Scraping                                 |
-| `DATA_DIR`                                                 | Répertoire de travail de `update-file`   |
+| Variables                                                  | Rôle                                                                                                             |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`              | Accès GitHub (dépôt `julkart/vstream2`)                                                                          |
+| `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_IDENTITY`         | Connexion SSH (clé, pas de mot de passe)                                                                         |
+| `SCRAPE_BASE_URL`, `SCRAPE_DELAY_MS`, `SCRAPE_CONCURRENCY` | Scraping                                                                                                         |
+| `DATA_DIR`                                                 | Répertoire de travail de `update-file` : défaut `<tmp système>/.data`, résolu à l'exécution par `#shared/tmp.js` |
 
 Chargement : mise (`_.file = ".env"`) pour les tâches, et
 `process.loadEnvFile()` dans `#shared/config.js` pour exécuter un module sans
 mise. Zod valide les variables au démarrage.
+
+Le répertoire de travail n'est pas codé en dur : au démarrage, le programme
+principal et les modules le résolvent via `#shared/tmp.js`, sous le
+répertoire temporaire du système, lisible et écrivable par l'utilisateur
+courant :
+
+- Linux : `/tmp/.data`
+- macOS : `$TMPDIR/.data` (ou `/tmp/.data` si `$TMPDIR` est absent)
+- Windows : `%TEMP%\.data`
+
+`dataDir()` renvoie le chemin ; `ensureDataDir()` crée le répertoire s'il est
+absent et vérifie qu'il est lisible et accessible en écriture.
 
 ### Flux de copie / remplacement SSH
 
