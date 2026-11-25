@@ -16,6 +16,7 @@ dans `mise.toml`.
 - Tests : `mise run test` (node:test)
 - Lint / format : `mise run lint` (correction : `mise run lint-fix`)
 - Types : `mise run types`
+- Pousser vers GitHub : `mise run push`
 
 ## Outils
 
@@ -56,7 +57,9 @@ et il s'exécute seul.
 
 - `.env` est chargé par mise (`_.file`) et par `process.loadEnvFile()` dans `#shared/config.js`.
 - `.env` est gitignoré ; `.env.example` est versionné (modèle des secrets).
-- GitHub : dépôt `julkart/vstream2`. Pas de CI, pas de GitHub Actions.
+- GitHub : dépôt `julkart/vstream2`, remote SSH `git@github.com` avec la clé
+  `id_ed25519_github`. Pas de CI, pas de GitHub Actions. Le token fine-grained
+  est dans `.env` (`GITHUB_TOKEN`).
 - Le code partagé s'importe via l'alias `#shared/*` (voir `package.json`, `imports`).
 
 ## Interdits
