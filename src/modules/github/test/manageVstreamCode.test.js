@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { run } from "../manageVstreamCode.js";
+import { run } from "../main.js";
 
 /**
  * Run `fn` while capturing `console.log` output.
