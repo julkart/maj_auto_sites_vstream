@@ -18,12 +18,12 @@
         "animeultime": {
             "label": "Anime Ultime",
             "active": "True",
-            "url": "http://www.anime-ultime.net/"
+            "url": "https://www.anime-ultime.net/index-0-1"
         },
         "buzzmonclick_com": {
             "label": "BuzzMonClick",
             "active": "False",
-            "url": "https://buzzmonclick.fr/category/replay-tv/"
+            "url": "https://www.buzzmonclick.fr/"
         },
         "channelstream": {
             "label": "ChannelStream",
@@ -44,7 +44,7 @@
             "label": "Coflix",
             "active": "True",
             "site_info": "https://coflix.domains/",
-            "url": "https://coflix.ac/",
+            "url": "https://brocoflix.xyz/",
             "url_api": "https://coflix.ac/wp-json/coflix/v1/"
         },
         "cpasmal": {
@@ -71,7 +71,7 @@
         "direct_stream": {
             "label": "direct-streamfr",
             "active": "False",
-            "url": "https://play.frembed.sbs/"
+            "url": "https://frembed.surf/"
         },
         "dnspython": {
             "label": "DNS Python",
@@ -82,7 +82,7 @@
             "label": "DuLourd",
             "active": "False",
             "cloudflare": "True",
-            "url": "https://www.dulourd.cash/"
+            "url": "https://www.dulourd.boo/"
         },
         "elitegol": {
             "label": "Elitegol",
@@ -94,7 +94,7 @@
             "label": "ExtremeDown",
             "active": "False",
             "cloudflare": "True",
-            "url": "https://www.extreme-down.al/"
+            "url": "https://www.extreme-down.rentals/"
         },
         "filmspourenfants": {
             "label": "Films pour Enfants",
@@ -105,7 +105,7 @@
             "label": "Free Telechargement",
             "active": "False",
             "cloudflare": "True",
-            "url": "https://www.free-telecharger.skin/"
+            "url": "https://www.free-telecharger.one/"
         },
         "freebox": {
             "label": "Freebox",
@@ -116,12 +116,12 @@
             "label": "French-stream",
             "active": "True",
             "site_info": "https://fstream.info/",
-            "url": "https://fs012.lol/"
+            "url": "https://fs26.lol/"
         },
         "french_stream_clone": {
             "label": "French-stream (Clone)",
             "active": "True",
-            "url": "https://french-stream.net/"
+            "url": "https://www.french-streaming.tv/"
         },
         "frenchanimes": {
             "label": "French Animes",
@@ -137,7 +137,7 @@
             "label": "JustStream",
             "active": "False",
             "cloudflare": "True",
-            "url": "https://juststreami.college/"
+            "url": "https://juststreami.pics/"
         },
         "kepliz_com": {
             "label": "Kepliz",
@@ -158,13 +158,13 @@
         "livewatch": {
             "label": "livewatch",
             "active": "True",
-            "url": "https://livewatch.surf/",
-            "url_api": "https://livewatch.surf/api/"
+            "url": "https://livewatch.icu/",
+            "url_api": "https://livewatch.icu/api/"
         },
         "movix": {
             "label": "movix",
             "active": "True",
-            "url": "https://movix.free/"
+            "url": "https://movix.college/"
         },
         "mysteriam": {
             "label": "MySteriam",
@@ -200,8 +200,8 @@
             "label": "Purstream",
             "active": "True",
             "site_info": "https://purstream.wiki/",
-            "url_api": "https://api.purstream.vc/api/v1/",
-            "url": "https://purstream.vc/"
+            "url_api": "https://api.purstream.sh/api/v1/",
+            "url": "https://purstream.wiki/"
         },
         "radio": {
             "label": "Radio",
@@ -233,7 +233,7 @@
         "sportplus": {
             "label": "sportplus",
             "active": "False",
-            "url": "https://fr.sportplus.live/",
+            "url": "https://en12.sportplus.live/",
             "url_API": "https://apisplus.live/"
         },
         "themoviedb_org": {
@@ -266,19 +266,19 @@
             "label": "Wawacity",
             "active": "False",
             "cloudflare": "True",
-            "url": "https://www.wawacity.wine/"
+            "url": "https://www.wawacity.rentals/"
         },
         "wiflix": {
             "label": "WiFlix",
             "active": "True",
             "cloudflare": "False",
             "site_info": "https://www.wiflix-nouvelle-adresse.site/",
-            "url": "https://flemmix.co/"
+            "url": "https://flemmix.studio/"
         },
         "witv": {
             "label": "wiTV",
             "active": "True",
-            "url": "https://witv.channel/"
+            "url": "https://witv.football/"
         },
         "youtitou_com": {
             "label": "YouTitou (Anim\u00e9s)",
