@@ -10,7 +10,7 @@
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { actionsForFlags, EXIT, runActions } from "./index.js";
+import { actionsForFlags, EXIT, ensureStaging, runActions } from "./index.js";
 
 /** Module metadata, consumed by the main program. */
 export const meta = {
@@ -50,9 +50,11 @@ Sites live in two places:
             plugin.video.vstream/resources/sites.json
   local     julkart/vstream2, sites.json
 
-Staging files are kept in the working directory (<system temp>/.data):
-  sites.json       copy pulled from the upstream repository
-  sites-old.json   copy fetched from the vstream2 repository
+Staging files:
+  sites.json       copy pulled from the upstream repository, kept in the
+                   working directory (<system temp>/.data)
+  sites-old.json   copy fetched from the vstream2 repository, kept in the
+                   persistent saved/ directory at the project root
 
 Options:
   --pull       Fetch sites.json from the upstream repository and copy it
@@ -81,11 +83,19 @@ function printHelp(text = HELP) {
 /**
  * CLI entry point.
  *
+ * First ensures the staging layout exists (the `saved/` directory and an
+ * empty `sites-old.json`), then dispatches the requested actions.
+ *
  * @param {string[]} argv Arguments, without the Node and script prefixes
  *   (i.e. `process.argv.slice(2)`).
  * @returns {Promise<number>} Process exit code.
+ * @throws {NodeJS.ErrnoException} When the staging layout cannot be
+ *   created or accessed.
  */
 export async function run(argv) {
+  // Prepare the staging layout (saved/ directory, empty sites-old.json).
+  await ensureStaging();
+
   const { values } = parseArgs({
     args: argv,
     options: {

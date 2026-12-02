@@ -9,6 +9,9 @@ coverage/
 dist/
 *.log
 
+# Sauvegarde persistante (sites-old.json, module github)
+saved/
+
 # Éditeurs / OS
 .zed/
 .DS_Store

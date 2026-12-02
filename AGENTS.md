@@ -28,18 +28,18 @@ dans `mise.toml`.
 
 ## Structure
 
-| Chemin                    | Rôle                                                                 |
-| ------------------------- | -------------------------------------------------------------------- |
-| `src/main.js`             | Programme principal : découvre les modules et délègue à leur `run()` |
-| `src/shared/cli.js`       | Wrapper `node:util` `parseArgs` (options, `--help`, codes de sortie) |
-| `src/shared/config.js`    | Lecture et validation de `process.env` (zod)                         |
-| `src/shared/tmp.js`       | Répertoire de travail : `<tmp système>/.data` via `os.tmpdir()`      |
-| `src/shared/logger.js`    | Logs (pino)                                                          |
-| `src/shared/error.js`     | Erreurs partagées                                                    |
-| `src/modules/scrape-web`  | Web scraping (cheerio)                                               |
-| `src/modules/github`      | Récupération de code source depuis GitHub (@octokit/rest)            |
-| `src/modules/ssh-push`    | Copie et remplacement sur un hôte SSH (node-ssh)                     |
-| `src/modules/update-file` | Manipulation et mise à jour de fichiers et répertoires (node:fs)     |
+| Chemin                    | Rôle                                                                       |
+| ------------------------- | -------------------------------------------------------------------------- |
+| `src/main.js`             | Programme principal : découvre les modules et délègue à leur `run()`       |
+| `src/shared/cli.js`       | Wrapper `node:util` `parseArgs` (options, `--help`, codes de sortie)       |
+| `src/shared/config.js`    | Lecture et validation de `process.env` (zod)                               |
+| `src/shared/tmp.js`       | Répertoires : `<tmp système>/.data` (transitoire) et `saved/` (persistant) |
+| `src/shared/logger.js`    | Logs (pino)                                                                |
+| `src/shared/error.js`     | Erreurs partagées                                                          |
+| `src/modules/scrape-web`  | Web scraping (cheerio)                                                     |
+| `src/modules/github`      | Récupération de code source depuis GitHub (@octokit/rest)                  |
+| `src/modules/ssh-push`    | Copie et remplacement sur un hôte SSH (node-ssh)                           |
+| `src/modules/update-file` | Manipulation et mise à jour de fichiers et répertoires (node:fs)           |
 
 Chaque module est indépendant : son propre `main.js`, son CLI, son répertoire `test/`,
 et il s'exécute seul.
@@ -62,6 +62,10 @@ et il s'exécute seul.
   programmatiquement à l'exécution par `#shared/tmp.js` : `.data` sous le
   répertoire temporaire du système (`os.tmpdir()`) — Linux `/tmp/.data`,
   macOS `$TMPDIR/.data` (ou `/tmp/.data`), Windows `%TEMP%\.data`.
+- `SAVED_DIR` (sauvegarde persistante de `sites-old.json`, module `github`)
+  est résolu à l'exécution par `#shared/tmp.js` : `saved/` à la racine du
+  projet, hors du répertoire temporaire (il survit aux redémarrages et au
+  nettoyage du tmp). Gitignoré.
 - GitHub : dépôt `julkart/vstream2`, remote SSH `git@github.com` avec la clé
   `id_ed25519_github`. Pas de CI, pas de GitHub Actions. Le token fine-grained
   est dans `.env` (`GITHUB_TOKEN`).
@@ -71,4 +75,4 @@ et il s'exécute seul.
 
 - Pas de nouvelle dépendance sans le signaler.
 - Le module `ssh-push` tourne en `--dry-run` par défaut ; ne jamais cibler l'hôte de production.
-- Ne jamais pousser `.env`, `node_modules/` ni les fichiers de couverture.
+- Ne jamais pousser `.env`, `node_modules/`, les fichiers de couverture ni `saved/`.
