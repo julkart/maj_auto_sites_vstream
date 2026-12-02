@@ -54,7 +54,6 @@ vstream2/
 ├─ AGENTS.md
 ├─ docs/
 │  └─ architecture.md     # ce fichier
-├─ saved/                 # sauvegarde persistante (gitignoré)
 └─ src/
    ├─ main.js             # programme principal : découvre les modules, délègue à leur run()
    ├─ shared/
@@ -62,7 +61,7 @@ vstream2/
    │  ├─ config.js        # charge .env (process.loadEnvFile) + validation zod
    │  ├─ error.js         # erreurs partagées
    │  ├─ logger.js        # pino
-   │  └─ tmp.js           # répertoires : <tmp système>/.data (os.tmpdir) et saved/ (racine)
+   │  └─ tmp.js           # répertoire de travail : <tmp système>/.data (os.tmpdir)
    └─ modules/
       ├─ scrape-web/      # main.js  index.js  README.md  test/
       ├─ github/          # (même structure)
@@ -96,13 +95,12 @@ résultat sur l'hôte distant.
 
 ### Variables d'environnement (`.env.example`)
 
-| Variables                                                  | Rôle                                                                                                                                                |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`              | Accès GitHub (dépôt `julkart/vstream2`)                                                                                                             |
-| `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_IDENTITY`         | Connexion SSH (clé, pas de mot de passe)                                                                                                            |
-| `SCRAPE_BASE_URL`, `SCRAPE_DELAY_MS`, `SCRAPE_CONCURRENCY` | Scraping                                                                                                                                            |
-| `DATA_DIR`                                                 | Répertoire de travail de `update-file` : défaut `<tmp système>/.data`, résolu à l'exécution par `#shared/tmp.js`                                    |
-| `SAVED_DIR`                                                | Sauvegarde persistante de `sites-old.json` (module `github`) : `saved/` à la racine du projet, résolu à l'exécution par `#shared/tmp.js`, gitignoré |
+| Variables                                                  | Rôle                                                                                                             |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`              | Accès GitHub (dépôt `julkart/vstream2`)                                                                          |
+| `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_IDENTITY`         | Connexion SSH (clé, pas de mot de passe)                                                                         |
+| `SCRAPE_BASE_URL`, `SCRAPE_DELAY_MS`, `SCRAPE_CONCURRENCY` | Scraping                                                                                                         |
+| `DATA_DIR`                                                 | Répertoire de travail de `update-file` : défaut `<tmp système>/.data`, résolu à l'exécution par `#shared/tmp.js` |
 
 Chargement : mise (`_.file = ".env"`) pour les tâches, et
 `process.loadEnvFile()` dans `#shared/config.js` pour exécuter un module sans
@@ -119,11 +117,6 @@ courant :
 
 `dataDir()` renvoie le chemin ; `ensureDataDir()` crée le répertoire s'il est
 absent et vérifie qu'il est lisible et accessible en écriture.
-
-De même, `saved/` (sauvegarde persistante de `sites-old.json`, hors du
-répertoire temporaire) est résolu par `#shared/tmp.js` à la racine du projet :
-`savedDir()` renvoie le chemin ; `ensureSavedDir()` et `ensureSavedFile()`
-créent le répertoire et les fichiers manquants au démarrage.
 
 ### Flux de copie / remplacement SSH
 
