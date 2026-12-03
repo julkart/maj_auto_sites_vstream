@@ -6,11 +6,10 @@
  * - Upstream: `Kodi-vStream/venom-xbmc-addons` (branch `Beta`),
  *   `plugin.video.vstream/resources/sites.json`.
  *
- * Staging file:
+ * Destination:
  *
- * - `sites.json` — copy pulled from the upstream repository, kept in the
- *   working directory resolved by `#shared/tmp.js` (system temporary
- *   directory, `.data`).
+ * - `--to <dir>` — copy into an explicit directory. If omitted, the file
+ *   is written directly to the root of the system temporary directory.
  */
 
 /** @import { GithubEnv } from "../../shared/config.js"; */
@@ -21,7 +20,7 @@ import path from "node:path";
 import { Octokit } from "@octokit/rest";
 
 import { loadGithubEnv } from "#shared/config.js";
-import { ensureDataDir } from "#shared/tmp.js";
+import { tempDir } from "#shared/tmp.js";
 
 /**
  * Process exit codes.
@@ -231,22 +230,34 @@ async function fetchUpstreamSitesJson(client) {
 }
 
 /**
+ * Options for {@link pullSitesJson}.
+ *
+ * @typedef {Readonly<{
+ *   client?: GithubClient,
+ *   destDir?: string,
+ * }>} PullOptions
+ */
+
+/**
  * Pull `sites.json` from the upstream repository
  * (`Kodi-vStream/venom-xbmc-addons`, branch `Beta`) and copy it into the
- * working directory as `sites.json`.
+ * destination directory as `sites.json`.
+ *
+ * When no `--to` directory is provided, the file is written directly to
+ * the root of the system temporary directory (via `os.tmpdir()`).
  *
  * Works without `GITHUB_TOKEN` (public repository, 60 requests/hour);
  * the token is used when present.
  *
- * @param {GithubClient} [client] Optional client (injected for tests).
+ * @param {PullOptions} [options] Pull options.
  * @returns {Promise<number>} `EXIT.OK` on success, `EXIT.ERROR` on failure.
  */
-export async function pullSitesJson(client) {
+export async function pullSitesJson(options = {}) {
+  const destDir = (options.destDir ?? tempDir()).replace(/\/+$/, "");
   try {
-    const github = client ?? createGithubClient(loadGithubEnv());
-    const dir = await ensureDataDir();
+    const github = options.client ?? createGithubClient(loadGithubEnv());
     const file = await fetchUpstreamSitesJson(github);
-    await fs.writeFile(path.join(dir, STAGED_SITES_FILE), file.raw);
+    await fs.writeFile(path.join(destDir, STAGED_SITES_FILE), file.raw);
     return EXIT.OK;
   } catch (error) {
     console.error(`pullSitesJson: ${error instanceof Error ? error.message : error}`);

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-
-import { dataDir } from "#shared/tmp.js";
+import { tempDir } from "#shared/tmp.js";
 import { EXIT, pullSitesJson } from "../index.js";
 import { run } from "../main.js";
 
@@ -129,64 +129,125 @@ test("run() rejects on an unknown option", async () => {
   await assert.rejects(() => run(["--unknown"]), TypeError);
 });
 
-test("pullSitesJson saves the file from the default path", async () => {
+test("run() exits 2 when --to points to a nonexistent path", async () => {
+  const { code, logs } = await captureLogs(() =>
+    run(["--pull", "--to", path.join(os.tmpdir(), "does-not-exist")]),
+  );
+  assert.equal(code, EXIT.ERROR);
+  assert.ok(
+    logs.some((line) => line.includes("cannot resolve directory")),
+    "logs the missing-directory error",
+  );
+});
+
+test("run() exits 2 when --to points to a file", async () => {
+  const tmpFile = path.join(tempDir(), `sites-${Date.now()}.json`);
+  await fs.writeFile(tmpFile, '{"a":1}\n');
+  try {
+    const { code, logs } = await captureLogs(() => run(["--pull", "--to", tmpFile]));
+    assert.equal(code, EXIT.ERROR);
+    assert.ok(
+      logs.some((line) => line.includes("must point to a directory")),
+      "logs the file-is-not-a-directory error",
+    );
+  } finally {
+    await fs.rm(tmpFile, { force: true });
+  }
+});
+
+test("pullSitesJson writes at the system temp root by default", async () => {
   const content = '{"sites":[]}\n';
   const client = makeFakeClient({
     contents: { "plugin.video.vstream/resources/sites.json": filePayload(content) },
   });
-  const code = await pullSitesJson(client);
+  const code = await pullSitesJson({ client });
   assert.equal(code, EXIT.OK);
   assert.deepEqual(client.getContentCalls, ["plugin.video.vstream/resources/sites.json"]);
   assert.equal(client.getTreeCalls, 0, "no tree search when the default path exists");
-  const staged = await fs.readFile(path.join(dataDir(), "sites.json"), "utf8");
+  const staged = await fs.readFile(path.join(tempDir(), "sites.json"), "utf8");
   assert.equal(staged, content);
+});
+
+test("pullSitesJson writes into a custom --to directory", async () => {
+  const dest = path.join(os.tmpdir(), `gh-test-${Date.now()}`);
+  await fs.mkdir(dest, { recursive: true });
+  try {
+    const content = '{"sites":[1]}\n';
+    const client = makeFakeClient({
+      contents: { "plugin.video.vstream/resources/sites.json": filePayload(content) },
+    });
+    const code = await pullSitesJson({ client, destDir: dest });
+    assert.equal(code, EXIT.OK);
+    const staged = await fs.readFile(path.join(dest, "sites.json"), "utf8");
+    assert.equal(staged, content);
+  } finally {
+    await fs.rm(dest, { recursive: true, force: true });
+  }
 });
 
 test("pullSitesJson falls back to a tree search when the file moved", async () => {
-  const content = '{"sites":[1]}\n';
-  const movedPath = "plugin.video.vstream/data/sites.json";
-  const client = makeFakeClient({
-    contents: { [movedPath]: filePayload(content) },
-    tree: {
-      truncated: false,
-      tree: [
-        { type: "tree", path: "plugin.video.vstream" },
-        { type: "blob", path: "unrelated/README.md" },
-        { type: "blob", path: movedPath },
-      ],
-    },
-  });
-  const code = await pullSitesJson(client);
-  assert.equal(code, EXIT.OK);
-  assert.equal(client.getTreeCalls, 1, "tree searched after a 404 on the default path");
-  const staged = await fs.readFile(path.join(dataDir(), "sites.json"), "utf8");
-  assert.equal(staged, content);
+  const dest = path.join(os.tmpdir(), `gh-test-${Date.now()}`);
+  await fs.mkdir(dest, { recursive: true });
+  try {
+    const content = '{"sites":[1]}\n';
+    const movedPath = "plugin.video.vstream/data/sites.json";
+    const client = makeFakeClient({
+      contents: { [movedPath]: filePayload(content) },
+      tree: {
+        truncated: false,
+        tree: [
+          { type: "tree", path: "plugin.video.vstream" },
+          { type: "blob", path: "unrelated/README.md" },
+          { type: "blob", path: movedPath },
+        ],
+      },
+    });
+    const code = await pullSitesJson({ client, destDir: dest });
+    assert.equal(code, EXIT.OK);
+    assert.equal(client.getTreeCalls, 1, "tree searched after a 404 on the default path");
+    const staged = await fs.readFile(path.join(dest, "sites.json"), "utf8");
+    assert.equal(staged, content);
+  } finally {
+    await fs.rm(dest, { recursive: true, force: true });
+  }
 });
 
 test("pullSitesJson exits 2 when the file cannot be found", async () => {
-  const client = makeFakeClient({
-    tree: { truncated: false, tree: [{ type: "blob", path: "other/file.json" }] },
-  });
-  const { code, logs } = await captureLogs(() => pullSitesJson(client));
-  assert.equal(code, EXIT.ERROR);
-  assert.ok(
-    logs.some((line) => line.includes("pullSitesJson")),
-    "logs the failure",
-  );
+  const dest = path.join(os.tmpdir(), `gh-test-${Date.now()}`);
+  await fs.mkdir(dest, { recursive: true });
+  try {
+    const client = makeFakeClient({
+      tree: { truncated: false, tree: [{ type: "blob", path: "other/file.json" }] },
+    });
+    const { code, logs } = await captureLogs(() => pullSitesJson({ client, destDir: dest }));
+    assert.equal(code, EXIT.ERROR);
+    assert.ok(
+      logs.some((line) => line.includes("pullSitesJson")),
+      "logs the failure",
+    );
+  } finally {
+    await fs.rm(dest, { recursive: true, force: true });
+  }
 });
 
 test("pullSitesJson exits 2 when the default path is a directory", async () => {
-  const client = makeFakeClient({
-    contents: {
-      "plugin.video.vstream/resources/sites.json": [
-        {
-          type: "file",
-          name: "sites.json",
-          path: "plugin.video.vstream/resources/sites.json/sites.json",
-        },
-      ],
-    },
-  });
-  const code = await pullSitesJson(client);
-  assert.equal(code, EXIT.ERROR);
+  const dest = path.join(os.tmpdir(), `gh-test-${Date.now()}`);
+  await fs.mkdir(dest, { recursive: true });
+  try {
+    const client = makeFakeClient({
+      contents: {
+        "plugin.video.vstream/resources/sites.json": [
+          {
+            type: "file",
+            name: "sites.json",
+            path: "plugin.video.vstream/resources/sites.json/sites.json",
+          },
+        ],
+      },
+    });
+    const code = await pullSitesJson({ client, destDir: dest });
+    assert.equal(code, EXIT.ERROR);
+  } finally {
+    await fs.rm(dest, { recursive: true, force: true });
+  }
 });

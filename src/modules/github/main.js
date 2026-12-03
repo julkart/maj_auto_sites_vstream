@@ -2,11 +2,13 @@
 /**
  * manageVstreamCode — CLI entry point of the `github` module.
  *
- * Thin CLI layer: parses the arguments, then delegates to `./index.js`
- * (pure logic). Run it directly with:
+ * Thin CLI layer: parses the arguments, validates them, then delegates to
+ * `./index.js` (pure logic). Run it directly with:
  * `node src/modules/github/main.js [options]`.
  */
 
+import fs from "node:fs/promises";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -17,9 +19,14 @@ export const meta = {
   name: "manageVstreamCode",
   description:
     "Pull the sites.json file of the plugin.video.vstream project " +
-    "(upstream Kodi-vStream/venom-xbmc-addons) into the working directory.",
+    "(upstream Kodi-vStream/venom-xbmc-addons) into a directory.",
   options: {
-    pull: "Pull sites.json from the upstream repository into the working directory.",
+    pull:
+      "Fetch sites.json from the upstream repository and copy it into the " +
+      "destination directory. Exit 0 on success, 2 on error.",
+    to:
+      "Directory to write `sites.json` into. Optional; defaults to the " +
+      "system temporary directory.",
   },
 };
 
@@ -27,6 +34,7 @@ export const meta = {
  * @typedef {Readonly<{
  *   pull: boolean,
  *   help: boolean,
+ *   to: string | undefined,
  * }>} Flags
  */
 
@@ -36,15 +44,18 @@ export const meta = {
 const HELP = `Usage: manageVstreamCode [options]
 
 Pull the sites.json file of the plugin.video.vstream project from the
-upstream repository (Kodi-vStream/venom-xbmc-addons, branch Beta).
+upstream repository (Kodi-vStream/venom-xbmc-addons, branch Beta) and copy
+it into a directory.
 
-Staging file:
-  sites.json   copy pulled from the upstream repository, kept in the
-               working directory (<system temp>/.data)
+Destination:
+  --to <dir>   Directory to write \`sites.json\` into. If omitted, the
+               file is written directly to the root of the system
+               temporary directory (<system temp>).
 
 Options:
   --pull       Fetch sites.json from the upstream repository and copy it
-               into the working directory. Exit 0 on success, 2 on error.
+               into the destination directory. Exit 0 on success, 2 on
+               error.
   -h, --help   Show this help.
 `;
 
@@ -56,6 +67,33 @@ Options:
  */
 function printHelp(text = HELP) {
   console.log(text);
+}
+
+/**
+ * Resolve and validate a `--to` destination directory.
+ *
+ * Returns an error message on invalid input, or `null` when valid.
+ *
+ * @param {string | undefined} to Raw option value.
+ * @returns {Promise<string | null>} Error message or `null`.
+ */
+async function validateDestDir(to) {
+  if (to === undefined) {
+    return null;
+  }
+  const target = path.resolve(to);
+  try {
+    const stat = await fs.stat(target);
+    if (!stat.isDirectory()) {
+      return `error: --to must point to a directory, got file "${target}"`;
+    }
+    return null;
+  } catch (error) {
+    // Missing path or permission denied.
+    return `error: cannot resolve directory "${target}": ${
+      error instanceof Error ? error.message : String(error)
+    }`;
+  }
 }
 
 /**
@@ -71,6 +109,7 @@ export async function run(argv) {
     options: {
       pull: { type: "boolean" },
       help: { type: "boolean", short: "h" },
+      to: { type: "string" },
     },
     strict: true,
   });
@@ -79,6 +118,7 @@ export async function run(argv) {
   const flags = {
     pull: values.pull === true,
     help: values.help === true,
+    to: values.to ?? undefined,
   };
 
   if (flags.help) {
@@ -91,7 +131,13 @@ export async function run(argv) {
     return EXIT.OK;
   }
 
-  return pullSitesJson();
+  const destError = await validateDestDir(flags.to);
+  if (destError !== null) {
+    console.error(destError);
+    return EXIT.ERROR;
+  }
+
+  return pullSitesJson({ destDir: flags.to });
 }
 
 /**

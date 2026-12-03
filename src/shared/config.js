@@ -65,3 +65,59 @@ export function loadGithubEnv() {
   }
   return parsed.data;
 }
+
+/**
+ * Validated scrape environment variables.
+ *
+ * @typedef {Readonly<{
+ *   SCRAPE_BASE_URL: string,
+ *   SCRAPE_DELAY_MS: number,
+ * }>} ScrapeEnv
+ */
+
+const scrapeEnvSchema = z.object({
+  /**
+   * Optional: defaults to https://app.oustreamer.com.
+   */
+  SCRAPE_BASE_URL: z.string().url().optional(),
+  /**
+   * Optional: delay between paginated requests, in milliseconds
+   * (default: 1000).
+   */
+  SCRAPE_DELAY_MS: z.coerce.number().int().min(0).optional(),
+});
+
+/**
+ * Treat an empty or whitespace-only string as a missing variable.
+ *
+ * @param {string | undefined} value Raw environment variable value.
+ * @returns {string | undefined} The value, or `undefined` when empty.
+ */
+function emptyToUndefined(value) {
+  return typeof value === "string" && value.trim() === "" ? undefined : value;
+}
+
+/**
+ * Validate the scrape environment variables.
+ *
+ * @returns {ScrapeEnv} The validated variables (defaults applied).
+ * @throws {Error} When a variable is invalid.
+ */
+export function loadScrapeEnv() {
+  loadEnvFileOnce();
+  const raw = {
+    SCRAPE_BASE_URL: emptyToUndefined(process.env.SCRAPE_BASE_URL),
+    SCRAPE_DELAY_MS: emptyToUndefined(process.env.SCRAPE_DELAY_MS),
+  };
+  const parsed = scrapeEnvSchema.safeParse(raw);
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `${issue.path.join(".") || "<root>"}: ${issue.message}`)
+      .join("; ");
+    throw new Error(`invalid scrape environment: ${details}`);
+  }
+  return {
+    SCRAPE_BASE_URL: parsed.data.SCRAPE_BASE_URL ?? "https://app.oustreamer.com",
+    SCRAPE_DELAY_MS: parsed.data.SCRAPE_DELAY_MS ?? 1000,
+  };
+}

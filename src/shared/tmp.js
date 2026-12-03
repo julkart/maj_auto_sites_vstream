@@ -16,6 +16,11 @@ import path from "node:path";
 /** Name of the working directory under the system temporary directory. */
 const WORK_DIR_NAME = ".data";
 
+/** Absolute path of the system temporary directory (no `.data` suffix). */
+export function tempDir() {
+  return os.tmpdir();
+}
+
 /**
  * Compute the absolute path of the working directory.
  *
