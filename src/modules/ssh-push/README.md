@@ -9,7 +9,7 @@ node src/modules/ssh-push/main.js --help
 node src/modules/ssh-push/main.js \
   --mac 1C:69:7A:6A:38:57 \
   --host nucsalon \
-  --src /tmp/sites.json \
+  --src /tmp/.vstream/sites.json \
   --dest /var/home/julien/.var/app/tv.kodi.Kodi/data/userdata/addon_data/plugin.video.vstream \
   sites.json
 ```
