@@ -56,7 +56,7 @@ vstream2/
 └─ src/
    ├─ shared/
    │  ├─ config.js        # charge .env (process.loadEnvFile) + validation zod
-   │  └─ tmp.js           # répertoire de travail : <tmp système>/.data (os.tmpdir)
+   │  └─ tmp.js           # répertoire de travail : <tmp système>/.vstream (os.tmpdir)
    └─ modules/
       ├─ scrape-web/      # main.js  index.js  README.md  test/
       ├─ github/          # (même structure)
@@ -123,9 +123,9 @@ principal et les modules le résolvent via `#shared/tmp.js`, sous le
 répertoire temporaire du système, lisible et écrivable par l'utilisateur
 courant :
 
-- Linux : `/tmp/.data`
-- macOS : `$TMPDIR/.data` (ou `/tmp/.data` si `$TMPDIR` est absent)
-- Windows : `%TEMP%\.data`
+- Linux : `/tmp/.vstream`
+- macOS : `$TMPDIR/.vstream` (ou `/tmp/.vstream` si `$TMPDIR` est absent)
+- Windows : `%TEMP%\.vstream`
 
 `dataDir()` renvoie le chemin ; `ensureDataDir()` crée le répertoire s'il est
 absent et vérifie qu'il est lisible et accessible en écriture.

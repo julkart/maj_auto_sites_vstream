@@ -7,12 +7,12 @@ import test from "node:test";
 import { dataDir, ensureDataDir, removeDataFile } from "../tmp.js";
 
 test("dataDir() is based on the system temporary directory", () => {
-  assert.equal(dataDir(), path.join(os.tmpdir(), ".data"));
+  assert.equal(dataDir(), path.join(os.tmpdir(), ".vstream"));
 });
 
 test("ensureDataDir() creates a readable and writable directory", async () => {
   const dir = await ensureDataDir();
-  assert.equal(dir, path.join(os.tmpdir(), ".data"));
+  assert.equal(dir, path.join(os.tmpdir(), ".vstream"));
   const stat = await fs.stat(dir);
   assert.ok(stat.isDirectory());
   await fs.access(dir, fs.constants.R_OK | fs.constants.W_OK);

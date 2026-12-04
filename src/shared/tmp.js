@@ -4,9 +4,9 @@
  * The path is resolved programmatically at runtime through `os.tmpdir()`,
  * which is portable across platforms:
  *
- * - Linux: `/tmp/.data`
- * - macOS: `/tmp/.data` (or `$TMPDIR/.data` when set)
- * - Windows: `%TEMP%\.data`
+ * - Linux: `/tmp/.vstream`
+ * - macOS: `/tmp/.vstream` (or `$TMPDIR/.vstream` when set)
+ * - Windows: `%TEMP%\.vstream`
  */
 
 import fs from "node:fs/promises";
@@ -14,9 +14,9 @@ import os from "node:os";
 import path from "node:path";
 
 /** Name of the working directory under the system temporary directory. */
-const WORK_DIR_NAME = ".data";
+const WORK_DIR_NAME = ".vstream";
 
-/** Absolute path of the system temporary directory (no `.data` suffix). */
+/** Absolute path of the system temporary directory (no `.vstream` suffix). */
 export function tempDir() {
   return os.tmpdir();
 }
@@ -24,7 +24,7 @@ export function tempDir() {
 /**
  * Compute the absolute path of the working directory.
  *
- * @returns {string} Absolute path, e.g. `/tmp/.data`.
+ * @returns {string} Absolute path, e.g. `/tmp/.vstream`.
  */
 export function dataDir() {
   return path.join(os.tmpdir(), WORK_DIR_NAME);
