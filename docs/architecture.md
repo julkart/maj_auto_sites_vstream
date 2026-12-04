@@ -232,17 +232,31 @@ run = "tsc --noEmit -p jsconfig.json"
 description = "Tout vérifier"
 depends = ["lint", "types", "test"]
 
+[tasks.run]
+description = "Pipeline complet (--all) : pull, update des URLs, push SSH"
+run = """
+: "${SSH_MAC:?SSH_MAC is not set (see .env)}"
+: "${SSH_HOST:?SSH_HOST is not set (see .env)}"
+: "${SSH_SRC:?SSH_SRC is not set (see .env)}"
+: "${SSH_DEST:?SSH_DEST is not set (see .env)}"
+node src/main.js --all --mac "$SSH_MAC" --host "$SSH_HOST" --src "$SSH_SRC" --dest "$SSH_DEST"
+"""
+
 [tasks.push]
 description = "Pousse les commits vers GitHub (origin)"
 run = "git push origin HEAD"
 ```
 
-On lance par exemple `mise run check` ou `mise run push`.
+On lance par exemple `mise run check`, `mise run run` ou `mise run push`.
+`./run.sh` à la racine est un wrapper fin autour de `mise run run`.
 
 ## 6. Sécurité
 
 - `.env` est ignoré par git et `.env.example` est versionné (seuls les noms de
   variables).
+- Le pipeline complet (`mise run run`, `./run.sh`) ne référence que des noms de
+  variables (`SSH_MAC`, `SSH_HOST`, `SSH_SRC`, `SSH_DEST`) ; les valeurs vivent
+  dans `.env` et ne sont jamais versionnées. Le dépôt est privé.
 - Le jeton GitHub est un token fine-grained avec des droits minimaux ; sa
   valeur vit dans `.env` (`GITHUB_TOKEN`) et n'est jamais versionnée.
 - L'authentification SSH passe par une clé (`SSH_IDENTITY`) ou ssh-agent, sans

@@ -11,7 +11,12 @@ JSDoc vérifié par `tsc --checkJs`.
 ```bash
 mise run install   # npm install
 mise run check     # lint + types + tests
+mise run run       # pipeline complet : pull, update des URLs, push SSH (--all)
 ```
+
+Le pipeline complet (`--all`) peut aussi se lancer avec `./run.sh`
+(wrapper autour de la tâche mise `run`) ; les valeurs (`SSH_MAC`, `SSH_HOST`,
+`SSH_SRC`, `SSH_DEST`) proviennent du `.env`.
 
 ## Modules
 
