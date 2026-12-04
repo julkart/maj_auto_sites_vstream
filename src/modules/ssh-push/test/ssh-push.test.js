@@ -156,7 +156,17 @@ test("verifyWake succeeds when SSH responds", async () => {
 
   assert.equal(result.success, true);
   assert.deepEqual(calls, [
-    { cmd: "ssh", args: ["-o", "ConnectTimeout=5", "remote-host", "echo"] },
+    {
+      cmd: "ssh",
+      args: [
+        "-o",
+        "ConnectTimeout=5",
+        "-o",
+        "StrictHostKeyChecking=accept-new",
+        "remote-host",
+        "echo",
+      ],
+    },
   ]);
 });
 
@@ -203,7 +213,8 @@ test("checkAndRotateRemoteFile succeeds without rotating when the file is absent
   assert.equal(result.success, true);
   assert.equal(calls.length, 1);
   assert.equal(calls[0]?.cmd, "ssh");
-  assert.equal(calls[0]?.args[1], "ls -la /var/home/user/sites.json");
+  assert.equal(calls[0]?.args[4], "remote-host");
+  assert.equal(calls[0]?.args[5], "ls -la /var/home/user/sites.json");
 });
 
 test("checkAndRotateRemoteFile rotates an existing remote file", async () => {
@@ -216,7 +227,7 @@ test("checkAndRotateRemoteFile rotates an existing remote file", async () => {
   assert.equal(result.success, true);
   assert.equal(calls.length, 2);
   assert.match(
-    calls[1]?.args[1] ?? "",
+    calls[1]?.args[5] ?? "",
     /^mv "\/var\/home\/user\/sites\.json" "\/var\/home\/user\/sites\.json\.\d{4}-\d{2}-\d{2}T\d{3}"$/,
   );
 });
@@ -254,7 +265,17 @@ test("copyToRemote copies the source file to the remote destination", async () =
 
   assert.equal(result.success, true);
   assert.deepEqual(calls, [
-    { cmd: "scp", args: ["/tmp/sites.json", "remote-host:/var/home/user/sites.json"] },
+    {
+      cmd: "scp",
+      args: [
+        "-o",
+        "ConnectTimeout=5",
+        "-o",
+        "StrictHostKeyChecking=accept-new",
+        "/tmp/sites.json",
+        "remote-host:/var/home/user/sites.json",
+      ],
+    },
   ]);
 });
 

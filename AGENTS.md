@@ -68,5 +68,5 @@ et il s'exécute seul.
 ## Interdits
 
 - Pas de nouvelle dépendance sans le signaler.
-- Le module `ssh-push` tourne en `--dry-run` par défaut ; ne jamais cibler l'hôte de production.
+- Le module `ssh-push` exécute des opérations SSH réelles (wake, ls, mv, scp) ; il ne tourne **jamais** en mode sec. Ne jamais cibler l'hôte de production — utiliser une clé dédiée d'automatisation et vérifier les clés de hôte avec `StrictHostKeyChecking=accept-new`.
 - Ne jamais pousser `.env`, `node_modules/` ni les fichiers de couverture.

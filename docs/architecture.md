@@ -66,11 +66,11 @@ maj_auto_sites_vstream/
 
 ### Modules
 
-| Module       | Rôle                                                                     |
-| ------------ | ------------------------------------------------------------------------ |
-| `scrape-web` | Web scraping (cheerio)                                                   |
-| `github`     | Récupération de code source depuis GitHub (@octokit/rest)                |
-| `ssh-push`   | Copie et remplacement sur un hôte SSH (node-ssh), `--dry-run` par défaut |
+| Module       | Rôle                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| `scrape-web` | Web scraping (cheerio)                                                                     |
+| `github`     | Récupération de code source depuis GitHub (@octokit/rest)                                  |
+| `ssh-push`   | Copie et remplacement sur un hôte SSH (node-ssh) ; opérations réelles, pas de mode dry-run |
 
 **Pipeline :** `scrape-web` (données web) et `github` (code source) alimentent
 `ssh-push`, qui déploie le résultat sur l'hôte distant.
@@ -174,8 +174,7 @@ absent et vérifie qu'il est lisible et accessible en écriture.
 
 Télécharger le fichier, appliquer le remplacement avec une fonction partagée et
 testée localement, puis renvoyer le résultat sous un nom temporaire et le
-renommer. Un `--dry-run` et une sauvegarde `.bak` sont prévus. C'est plus sûr et
-plus testable qu'un `sed` distant.
+renommer. Le fichier existant est d'abord roté (déplacé avec un suffixe timestamp) pour servir de sauvegarde, puis le nouveau fichier est copié via SCP. C'est plus sûr et plus testable qu'un `sed` distant.
 
 ## 4. Bibliothèques
 
@@ -261,7 +260,6 @@ délègue.
 - Le dépôt `julkart/maj_auto_sites_vstream` est sur GitHub ; les opérations git passent par
   SSH (clé `.ssh/id_ed25519_github`, host `github` de `.ssh/config`), et
   `mise run push` pousse les commits vers l'origine.
-- `ssh-push` tourne en `--dry-run` par défaut ; ne jamais cibler l'hôte de
-  production.
+- `ssh-push` exécute des opérations SSH réelles (wake, ls, mv, scp) ; il n'existe pas de mode dry-run. Ne jamais cibler l'hôte de production : utiliser une clé dédiée d'automatisation et vérifier les clés de hôte avec `StrictHostKeyChecking=accept-new`.
 - Le scraping respecte `robots.txt`, avec un délai et une limite de concurrence
   configurables (`SCRAPE_DELAY_MS`, `SCRAPE_CONCURRENCY`).

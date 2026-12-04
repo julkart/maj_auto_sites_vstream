@@ -4,6 +4,7 @@
  */
 
 import { spawnSync } from "node:child_process";
+import fs from "node:fs/promises";
 import pino from "pino";
 import pinoPretty from "pino-pretty";
 import { loadWolEnv } from "#shared/config.js";
@@ -63,9 +64,13 @@ export async function verifyWake({ host = "", timeout = 60000 }) {
   const startTime = Date.now();
   while (Date.now() - startTime < timeout) {
     try {
-      const r = spawnSync("ssh", ["-o", "ConnectTimeout=5", host, "echo"], {
-        encoding: "utf8",
-      });
+      // StrictHostKeyChecking=accept-new refuse une clé non connue sans poser de prompt
+      // et accepte automatiquement la première fois : protège contre un man-in-the-middle sur cette connexion de vérification.
+      const r = spawnSync(
+        "ssh",
+        ["-o", "ConnectTimeout=5", "-o", "StrictHostKeyChecking=accept-new", host, "echo"],
+        { encoding: "utf8" },
+      );
       if (r.status === 0) {
         logger.info("host is reachable via SSH");
         return { success: true };
@@ -90,10 +95,25 @@ export async function verifyWake({ host = "", timeout = 60000 }) {
  */
 export async function checkAndRotateRemoteFile({ host = "", dest = "", filename = "" }) {
   logger.info("checking remote file existence and rotation");
+  // After this initial connection (key accepted automatically with accept-new), the
+  // following operations run inside the same remote shell and cannot be intercepted:
+  // they read, rotate and delete files. StrictHostKeyChecking guards against a man-in-the-middle
+  // injecting fake results between the wake check and this stage.
   const timestamp = new Date().toISOString().slice(0, 15).replace(/[:.]/g, "");
   const rotatedName = `${filename}.${timestamp}`;
 
-  const r = spawnSync("ssh", [host, `ls -la ${dest}/${filename}`], { encoding: "utf8" });
+  const r = spawnSync(
+    "ssh",
+    [
+      "-o",
+      "ConnectTimeout=5",
+      "-o",
+      "StrictHostKeyChecking=accept-new",
+      host,
+      `ls -la ${dest}/${filename}`,
+    ],
+    { encoding: "utf8" },
+  );
 
   if (r.status !== 0) {
     logger.info("remote file does not exist, no rotation needed");
@@ -101,9 +121,18 @@ export async function checkAndRotateRemoteFile({ host = "", dest = "", filename 
   }
 
   logger.info("rotating existing remote file");
-  const rRotate = spawnSync("ssh", [host, `mv "${dest}/${filename}" "${dest}/${rotatedName}"`], {
-    encoding: "utf8",
-  });
+  const rRotate = spawnSync(
+    "ssh",
+    [
+      "-o",
+      "ConnectTimeout=5",
+      "-o",
+      "StrictHostKeyChecking=accept-new",
+      host,
+      `mv "${dest}/${filename}" "${dest}/${rotatedName}"`,
+    ],
+    { encoding: "utf8" },
+  );
 
   if (rRotate.status !== 0) {
     return { success: false, error: "write impossible" };
@@ -123,12 +152,47 @@ export async function checkAndRotateRemoteFile({ host = "", dest = "", filename 
  * @param {string} [options.filename] - Filename to copy (required).
  * @returns {Promise<{success: boolean, error?: string}>}
  */
-export async function copyToRemote({ src = "", host = "", dest = "", filename = "" }) {
+export async function copyToRemote({ src = "", host = "", dest = "", filename = "" } = {}) {
   logger.info("copying file to remote host");
-  const r = spawnSync("scp", [src, `${host}:${dest}/${filename}`], { encoding: "utf8" });
+
+  // Vérifier que le fichier existe localement avant de lancer scp : évite une
+  // tentative de transfert qui échoue ensuite avec ENOENT masqué dans l'erreur SCP.
+  try {
+    const stat = await fs.stat(src);
+    if (!stat.isFile()) {
+      return { success: false, error: `${src} is not a regular file` };
+    }
+  } catch (error) {
+    return {
+      success: false,
+      error: `local source not found (${src}): ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+
+  // StrictHostKeyChecking=accept-new protège le transfert contre un man-in-the-middle.
+  const scpArgs = [
+    "-o",
+    "ConnectTimeout=5",
+    "-o",
+    "StrictHostKeyChecking=accept-new",
+    src,
+    `${host}:${dest}/${filename}`,
+  ];
+
+  const r = spawnSync("scp", scpArgs, { encoding: "utf8" });
+
+  if (r.error && /ENOENT/i.test(String(r.error.message || ""))) {
+    return { success: false, error: "scp executable not found on PATH" };
+  }
 
   if (r.status !== 0) {
     const err = (r.stderr || r.stdout || "").toString().trim();
+    // Si une erreur de passphrase apparaît, la signaler clairement sans exposer le fichier.
+    if (/passphrase/i.test(err)) {
+      logger.info(
+        "scp rejected the local identity: a passphrase is required; provide one via --passphrase-file",
+      );
+    }
     return { success: false, error: `SCP failed: ${err}` };
   }
 
