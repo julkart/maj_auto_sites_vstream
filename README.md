@@ -39,7 +39,7 @@ versionnés dans `.env.example`.
 ## Dépôt GitHub
 
 Le dépôt `julkart/vstream2` est sur GitHub ; les opérations git passent par
-SSH (clé `~/.ssh/id_ed25519_github`, host `github` de `~/.ssh/config`).
+SSH (clé `.ssh/id_ed25519_github`, host `github` de `.ssh/config`).
 `mise run push` pousse les commits vers l'origine.
 
 Voir `AGENTS.md` pour les règles du projet et `docs/` pour l'architecture.

@@ -53,15 +53,12 @@ et il s'exécute seul.
 - Fichiers et répertoires : `node:fs/promises`, `node:path`, `fs.glob`, `fs.cp`.
 - Logs : pino via `#shared/logger.js`.
 - Tests réseau : fixtures locales, jamais d'appel réel.
+- Code de test unitaire : exclusivement dans le répertoire `test/` de chaque module, c'est le seul endroit. Les autres fichiers (`index.js`, `main.js`, `src/shared/*`) ne contiennent que du code métier, jamais de code dédié au test.
 
 ## Environnement
 
 - `.env` est chargé par mise (`_.file`) et par `process.loadEnvFile()` dans `#shared/config.js`.
 - `.env` est gitignoré ; `.env.example` est versionné (modèle des secrets).
-- `DATA_DIR` (répertoire de travail de `update-file`) est déterminé
-  programmatiquement à l'exécution par `#shared/tmp.js` : `.data` sous le
-  répertoire temporaire du système (`os.tmpdir()`) — Linux `/tmp/.data`,
-  macOS `$TMPDIR/.data` (ou `/tmp/.data`), Windows `%TEMP%\.data`.
 - GitHub : dépôt `julkart/vstream2`, remote SSH `git@github.com` avec la clé
   `id_ed25519_github`. Pas de CI, pas de GitHub Actions. Le token fine-grained
   est dans `.env` (`GITHUB_TOKEN`).

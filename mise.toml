@@ -1,6 +1,6 @@
 # Outils du projet — injectés dans le PATH par mise
 [tools]
-node = "26"
+node = "latest"
 "npm:@biomejs/biome" = "2.6.9"
 "npm:typescript" = "7.0.2"
 

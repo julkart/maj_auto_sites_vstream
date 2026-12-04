@@ -82,5 +82,3 @@ IP for unauthenticated access); providing the token raises that to 5000/hour.
 
 Tests use fakes (fake fetch / fake GitHub client) — no real network calls. Run
 offline with `mise run test`.
-
-

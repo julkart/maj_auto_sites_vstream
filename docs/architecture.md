@@ -202,7 +202,7 @@ On lance par exemple `mise run check`, `mise run push`, ou
 - L'authentification SSH passe par une clé (`SSH_IDENTITY`) ou ssh-agent, sans
   mot de passe en clair. La vérification des `known_hosts` reste activée.
 - Le dépôt `julkart/vstream2` est sur GitHub ; les opérations git passent par
-  SSH (clé `~/.ssh/id_ed25519_github`, host `github` de `~/.ssh/config`), et
+  SSH (clé `.ssh/id_ed25519_github`, host `github` de `.ssh/config`), et
   `mise run push` pousse les commits vers l'origine.
 - `ssh-push` tourne en `--dry-run` par défaut ; ne jamais cibler l'hôte de
   production.
