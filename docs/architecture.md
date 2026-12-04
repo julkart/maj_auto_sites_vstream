@@ -60,22 +60,19 @@ vstream2/
    └─ modules/
       ├─ scrape-web/      # main.js  index.js  README.md  test/
       ├─ github/          # (même structure)
-      ├─ ssh-push/
-      └─ update-file/
+      └─ ssh-push/
 ```
 
 ### Modules
 
-| Module        | Rôle                                                                     |
-| ------------- | ------------------------------------------------------------------------ |
-| `scrape-web`  | Web scraping (cheerio)                                                   |
-| `github`      | Récupération de code source depuis GitHub (@octokit/rest)                |
-| `ssh-push`    | Copie et remplacement sur un hôte SSH (node-ssh), `--dry-run` par défaut |
-| `update-file` | Manipulation et mise à jour de fichiers et répertoires (node:fs)         |
+| Module       | Rôle                                                                     |
+| ------------ | ------------------------------------------------------------------------ |
+| `scrape-web` | Web scraping (cheerio)                                                   |
+| `github`     | Récupération de code source depuis GitHub (@octokit/rest)                |
+| `ssh-push`   | Copie et remplacement sur un hôte SSH (node-ssh), `--dry-run` par défaut |
 
 **Pipeline :** `scrape-web` (données web) et `github` (code source) alimentent
-`update-file` (mise à jour locale des fichiers), puis `ssh-push` déploie le
-résultat sur l'hôte distant.
+`ssh-push`, qui déploie le résultat sur l'hôte distant.
 
 ### Contrat d'un module
 
@@ -111,12 +108,11 @@ identique partout :
 
 ### Variables d'environnement (`.env.example`)
 
-| Variables                                                  | Rôle                                                                                                             |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`              | Accès GitHub (dépôt `julkart/vstream2`)                                                                          |
-| `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_IDENTITY`         | Connexion SSH (clé, pas de mot de passe)                                                                         |
-| `SCRAPE_BASE_URL`, `SCRAPE_DELAY_MS`, `SCRAPE_CONCURRENCY` | Scraping                                                                                                         |
-| `DATA_DIR`                                                 | Répertoire de travail de `update-file` : défaut `<tmp système>/.data`, résolu à l'exécution par `#shared/tmp.js` |
+| Variables                                                  | Rôle                                     |
+| ---------------------------------------------------------- | ---------------------------------------- |
+| `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`              | Accès GitHub (dépôt `julkart/vstream2`)  |
+| `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_IDENTITY`         | Connexion SSH (clé, pas de mot de passe) |
+| `SCRAPE_BASE_URL`, `SCRAPE_DELAY_MS`, `SCRAPE_CONCURRENCY` | Scraping                                 |
 
 Chargement : mise (`_.file = ".env"`) pour les tâches, et
 `process.loadEnvFile()` dans `#shared/config.js` pour exécuter un module sans

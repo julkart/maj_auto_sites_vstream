@@ -15,12 +15,11 @@ mise run check     # lint + types + tests
 
 ## Modules
 
-| Module        | Rôle                                                      |
-| ------------- | --------------------------------------------------------- |
-| `scrape-web`  | Web scraping (cheerio)                                    |
-| `github`      | Récupération de code source depuis GitHub (@octokit/rest) |
-| `ssh-push`    | Copie et remplacement sur un hôte SSH (node-ssh)          |
-| `update-file` | Manipulation et mise à jour de fichiers et répertoires    |
+| Module       | Rôle                                                      |
+| ------------ | --------------------------------------------------------- |
+| `scrape-web` | Web scraping (cheerio)                                    |
+| `github`     | Récupération de code source depuis GitHub (@octokit/rest) |
+| `ssh-push`   | Copie et remplacement sur un hôte SSH (node-ssh)          |
 
 Chaque module est indépendant : son propre `main.js` (CLI), son `index.js`
 (logique pure), son répertoire `test/`, et il s'exécute seul :

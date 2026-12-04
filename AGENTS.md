@@ -27,14 +27,13 @@ dans `mise.toml`.
 
 ## Structure
 
-| Chemin                    | Rôle                                                             |
-| ------------------------- | ---------------------------------------------------------------- |
-| `src/shared/config.js`    | Lecture et validation de `process.env` (zod)                     |
-| `src/shared/tmp.js`       | Répertoire de travail : `<tmp système>/.data` (transitoire)      |
-| `src/modules/scrape-web`  | Web scraping (cheerio)                                           |
-| `src/modules/github`      | Récupération de code source depuis GitHub (@octokit/rest)        |
-| `src/modules/ssh-push`    | Copie et remplacement sur un hôte SSH (node-ssh)                 |
-| `src/modules/update-file` | Manipulation et mise à jour de fichiers et répertoires (node:fs) |
+| Chemin                   | Rôle                                                        |
+| ------------------------ | ----------------------------------------------------------- |
+| `src/shared/config.js`   | Lecture et validation de `process.env` (zod)                |
+| `src/shared/tmp.js`      | Répertoire de travail : `<tmp système>/.data` (transitoire) |
+| `src/modules/scrape-web` | Web scraping (cheerio)                                      |
+| `src/modules/github`     | Récupération de code source depuis GitHub (@octokit/rest)   |
+| `src/modules/ssh-push`   | Copie et remplacement sur un hôte SSH (node-ssh)            |
 
 Chaque module est indépendant : son propre `main.js`, son CLI, son répertoire `test/`,
 et il s'exécute seul.
