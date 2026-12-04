@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { tempDir } from "#shared/tmp.js";
+import { dataDir, tempDir } from "#shared/tmp.js";
 import { EXIT, pullSitesJson } from "../index.js";
 import { run } from "../main.js";
 
@@ -177,17 +177,22 @@ test("run() exits 2 when --to points to a file", async () => {
   }
 });
 
-test("pullSitesJson writes at the system temp root by default", async () => {
+test("pullSitesJson writes into the data directory by default", async () => {
   const content = '{"sites":[]}\n';
   const client = makeFakeClient({
     contents: { "plugin.video.vstream/resources/sites.json": filePayload(content) },
   });
-  const code = await pullSitesJson({ client });
-  assert.equal(code, EXIT.OK);
-  assert.deepEqual(client.getContentCalls, ["plugin.video.vstream/resources/sites.json"]);
-  assert.equal(client.getTreeCalls, 0, "no tree search when the default path exists");
-  const staged = await fs.readFile(path.join(tempDir(), "sites.json"), "utf8");
-  assert.equal(staged, content);
+  const stagedFile = path.join(dataDir(), "sites.json");
+  try {
+    const code = await pullSitesJson({ client });
+    assert.equal(code, EXIT.OK);
+    assert.deepEqual(client.getContentCalls, ["plugin.video.vstream/resources/sites.json"]);
+    assert.equal(client.getTreeCalls, 0, "no tree search when the default path exists");
+    const staged = await fs.readFile(stagedFile, "utf8");
+    assert.equal(staged, content);
+  } finally {
+    await fs.rm(stagedFile, { force: true });
+  }
 });
 
 test("pullSitesJson writes into a custom --to directory", async () => {

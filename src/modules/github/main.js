@@ -26,7 +26,7 @@ export const meta = {
       "destination directory. Exit 0 on success, 2 on error.",
     to:
       "Directory to write `sites.json` into. Optional; defaults to the " +
-      "system temporary directory.",
+      "working directory (`os.tmpdir()/.vstream`, e.g. `/tmp/.vstream`).",
   },
 };
 
@@ -49,8 +49,9 @@ it into a directory.
 
 Destination:
   --to <dir>   Directory to write \`sites.json\` into. If omitted, the
-               file is written directly to the root of the system
-               temporary directory (<system temp>).
+               file is written into the working directory
+               (\`os.tmpdir()/.vstream\`, e.g. \`/tmp/.vstream\`), which is
+               created when missing.
 
 Options:
   --pull       Fetch sites.json from the upstream repository and copy it

@@ -9,7 +9,8 @@
  * Destination:
  *
  * - `--to <dir>` — copy into an explicit directory. If omitted, the file
- *   is written directly to the root of the system temporary directory.
+ *   is written into the working directory (`os.tmpdir()/.vstream`, e.g.
+ *   `/tmp/.vstream`), which is created when missing.
  */
 
 /** @import { GithubEnv } from "../../shared/config.js"; */
@@ -21,7 +22,7 @@ import pino from "pino";
 import pinoPretty from "pino-pretty";
 
 import { loadGithubEnv } from "#shared/config.js";
-import { tempDir } from "#shared/tmp.js";
+import { dataDir, ensureDataDir } from "#shared/tmp.js";
 
 // Pino logger with pino-pretty for human-readable output
 const logger = pino(
@@ -266,8 +267,9 @@ async function fetchUpstreamSitesJson(client) {
  * (`Kodi-vStream/venom-xbmc-addons`, branch `Beta`) and copy it into the
  * destination directory as `sites.json`.
  *
- * When no `--to` directory is provided, the file is written directly to
- * the root of the system temporary directory (via `os.tmpdir()`).
+ * When no `--to` directory is provided, the file is written into the
+ * working directory (`os.tmpdir()/.vstream`, e.g. `/tmp/.vstream`), which
+ * is created when missing (see `#shared/tmp.js`).
  *
  * Works without `GITHUB_TOKEN` (public repository, 60 requests/hour);
  * the token is used when present.
@@ -276,13 +278,17 @@ async function fetchUpstreamSitesJson(client) {
  * @returns {Promise<number>} `EXIT.OK` on success, `EXIT.ERROR` on failure.
  */
 export async function pullSitesJson(options = {}) {
-  const destDir = (options.destDir ?? tempDir()).replace(/\/+$/, "");
+  const usesDefaultDest = options.destDir === undefined;
+  const destDir = (options.destDir ?? dataDir()).replace(/\/+$/, "");
   const log = options.logger ?? logger;
   const { owner, repo, branch } = UPSTREAM;
   log.info(`fetching ${STAGED_SITES_FILE} from ${owner}/${repo}@${branch}`);
   try {
     const github = options.client ?? createGithubClient(loadGithubEnv());
     const file = await fetchUpstreamSitesJson(github);
+    if (usesDefaultDest) {
+      await ensureDataDir();
+    }
     const dest = path.join(destDir, STAGED_SITES_FILE);
     await fs.writeFile(dest, file.raw);
     log.info(`${STAGED_SITES_FILE} written to ${dest}`);

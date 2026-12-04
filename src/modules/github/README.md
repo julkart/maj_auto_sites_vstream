@@ -7,30 +7,30 @@ optional recursive tree search when the file has moved) is enough to locate it.
 ## Usage
 
 ```sh
-# Pull sites.json directly into the system temporary directory.
+# Pull sites.json into the working directory (/tmp/.vstream by default).
 node src/modules/github/main.js --pull
 
 # Pull into a specific directory.
-node src/modules/github/main.js --pull --to "/tmp/vstream"
+node src/modules/github/main.js --pull --to "/var/home/julien/Sites"
 ```
 
 ## CLI options
 
-| Option       | Description                                                                       |
-| ------------ | --------------------------------------------------------------------------------- |
-| `--pull`     | Fetch `sites.json` from the upstream repository and copy it into the destination. |
-| `--to <d>`   | Directory to write `sites.json` into. **Optional** — defaults to system temp.     |
-| `-h, --help` | Show this help text.                                                              |
+| Option       | Description                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `--pull`     | Fetch `sites.json` from the upstream repository and copy it into the destination.                                |
+| `--to <d>`   | Directory to write `sites.json` into. **Optional** — defaults to the working directory (`os.tmpdir()/.vstream`). |
+| `-h, --help` | Show this help text.                                                                                             |
 
 ## Destination behaviour
 
-When `--pull` runs without `--to`, `sites.json` is written directly at the
-root of the system temporary directory (the `<system temp>` returned by
-`os.tmpdir()`):
+When `--pull` runs without `--to`, `sites.json` is written into the working
+directory resolved by `#shared/tmp.js` (`os.tmpdir()/.vstream`), which is
+created when missing:
 
-- Linux: `/tmp/sites.json`
-- macOS: `/tmp/sites.json` (or `$TMPDIR/sites.json`)
-- Windows: `%TEMP%\sites.json`
+- Linux: `/tmp/.vstream/sites.json`
+- macOS: `/tmp/.vstream/sites.json` (or `$TMPDIR/.vstream/sites.json` when set)
+- Windows: `%TEMP%\.vstream\sites.json`
 
 Use `--to <directory>` to write into an explicit location. The path must exist
 and be a directory; otherwise the CLI prints an error on **stderr** and exits
