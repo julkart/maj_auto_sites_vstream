@@ -6,18 +6,23 @@ Wakes a remote host via WakeOnLAN, waits for wake, then copies a file via SSH wi
 
 ```sh
 node src/modules/ssh-push/main.js --help
-node src/modules/ssh-push/main.js --pull --mac 1C:69:7A:6A:38:57 --host nucsalon --src /tmp/sites.json --dest /var/home/julien/.var/app/tv.kodi.Kodi/data/userdata/addon_data/plugin.video.vstream sites.json
+node src/modules/ssh-push/main.js \
+  --mac 1C:69:7A:6A:38:57 \
+  --host nucsalon \
+  --src /tmp/sites.json \
+  --dest /var/home/julien/.var/app/tv.kodi.Kodi/data/userdata/addon_data/plugin.video.vstream \
+  sites.json
 ```
 
 ## CLI options
 
 | Option          | Description                                          |
 | --------------- | ---------------------------------------------------- |
-| `--pull`        | Perform the full push workflow (wake → copy).        |
 | `--mac <MAC>`   | MAC address of the target host to wake (required).   |
 | `--host <HOST>` | SSH hostname of the target host (required).          |
 | `--src <SRC>`   | Local source path of the file to copy (required).    |
 | `--dest <DEST>` | Destination directory on the remote host (required). |
+| `<filename>`    | Name of the file to push (positional, required).     |
 | `-h, --help`    | Show this help text.                                 |
 
 ## Exit codes
@@ -29,9 +34,9 @@ node src/modules/ssh-push/main.js --pull --mac 1C:69:7A:6A:38:57 --host nucsalon
 
 ## Logging
 
-The module uses **pino** for structured logging:
+The module uses **pino** for structured logging, with **pino-pretty** for
+human-readable output (logger created at module scope in `index.js`):
 
-- **Transport**: `console` with `pino-pretty` for human-readable output
 - **Levels**: `info` for normal operations, `error` for errors
-- **Location**: stdout (default), stderr for critical errors
+- **Location**: stdout
 - **Messages**: All logs are in English

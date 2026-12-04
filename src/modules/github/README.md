@@ -82,3 +82,12 @@ IP for unauthenticated access); providing the token raises that to 5000/hour.
 
 Tests use fakes (fake fetch / fake GitHub client) — no real network calls. Run
 offline with `mise run test`.
+
+## Logging
+
+The module uses **pino** for structured logging, with **pino-pretty** for
+human-readable output (logger created at module scope in `index.js`):
+
+- **Levels**: `info` for normal operations, `error` for errors
+- **Location**: stdout
+- **Messages**: All logs are in English

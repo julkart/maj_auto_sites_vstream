@@ -11,7 +11,6 @@ JSDoc vérifié par `tsc --checkJs`.
 ```bash
 mise run install   # npm install
 mise run check     # lint + types + tests
-mise run run -- --help
 ```
 
 ## Modules
@@ -29,6 +28,15 @@ Chaque module est indépendant : son propre `main.js` (CLI), son `index.js`
 ```bash
 node src/modules/<nom>/main.js --help
 ```
+
+## Journalisation
+
+Chaque module journalise via **pino** + **pino-pretty** (logger créé dans
+chaque `index.js`, sortie lisible, horodatage `HH:MM:ss`). `scrape-web` log
+sur **stderr** pour que l'URL résolue reste la seule sortie sur **stdout** ;
+les autres modules loguent sur **stdout**. Les `main.js` gardent `console`
+pour le `--help` et les erreurs d'usage. Détails dans `docs/architecture.md`
+(section « Logs (pino) »).
 
 ## Configuration
 

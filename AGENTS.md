@@ -11,7 +11,6 @@ dans `mise.toml`.
 
 - Tout vérifier : `mise run check` (lint + types + tests). À lancer avant de conclure.
 - Installer les dépendances : `mise run install` (npm install)
-- Lancer le programme principal : `mise run run -- [options]`
 - Lancer un module seul : `node src/modules/<nom>/main.js --help`
 - Tests : `mise run test` (node:test)
 - Lint / format : `mise run lint` (correction : `mise run lint-fix`)
@@ -28,18 +27,14 @@ dans `mise.toml`.
 
 ## Structure
 
-| Chemin                    | Rôle                                                                 |
-| ------------------------- | -------------------------------------------------------------------- |
-| `src/main.js`             | Programme principal : découvre les modules et délègue à leur `run()` |
-| `src/shared/cli.js`       | Wrapper `node:util` `parseArgs` (options, `--help`, codes de sortie) |
-| `src/shared/config.js`    | Lecture et validation de `process.env` (zod)                         |
-| `src/shared/tmp.js`       | Répertoire de travail : `<tmp système>/.data` (transitoire)          |
-| `src/shared/logger.js`    | Logs (pino)                                                          |
-| `src/shared/error.js`     | Erreurs partagées                                                    |
-| `src/modules/scrape-web`  | Web scraping (cheerio)                                               |
-| `src/modules/github`      | Récupération de code source depuis GitHub (@octokit/rest)            |
-| `src/modules/ssh-push`    | Copie et remplacement sur un hôte SSH (node-ssh)                     |
-| `src/modules/update-file` | Manipulation et mise à jour de fichiers et répertoires (node:fs)     |
+| Chemin                    | Rôle                                                             |
+| ------------------------- | ---------------------------------------------------------------- |
+| `src/shared/config.js`    | Lecture et validation de `process.env` (zod)                     |
+| `src/shared/tmp.js`       | Répertoire de travail : `<tmp système>/.data` (transitoire)      |
+| `src/modules/scrape-web`  | Web scraping (cheerio)                                           |
+| `src/modules/github`      | Récupération de code source depuis GitHub (@octokit/rest)        |
+| `src/modules/ssh-push`    | Copie et remplacement sur un hôte SSH (node-ssh)                 |
+| `src/modules/update-file` | Manipulation et mise à jour de fichiers et répertoires (node:fs) |
 
 Chaque module est indépendant : son propre `main.js`, son CLI, son répertoire `test/`,
 et il s'exécute seul.
@@ -48,10 +43,17 @@ et il s'exécute seul.
 
 - ESM uniquement, JSDoc obligatoire sur les fonctions exportées.
 - Un module = `index.js` (logique pure) + `main.js` (CLI fin). Jamais de logique dans `main.js`.
-- Options CLI via `#shared/cli.js` (parseArgs), jamais de lecture directe de `process.argv`.
+- Options CLI via `node:util` `parseArgs` (strict), jamais de lecture directe de `process.argv`.
 - Variables d'env : uniquement via `#shared/config.js` (zod). Ne jamais lire ni modifier `.env`.
 - Fichiers et répertoires : `node:fs/promises`, `node:path`, `fs.glob`, `fs.cp`.
-- Logs : pino via `#shared/logger.js`.
+- Logs : pino + pino-pretty. Chaque module crée son propre logger au niveau module
+  dans son `index.js` (configuration identique : `colorize: true`,
+  `singleLine: false`, `translateTime: "HH:MM:ss Z"`, `ignore: "hostname,pid"`).
+  Le logger est injectable via une option `logger` pour les tests (faux logger).
+- Destination : stdout (`destination: 1`) par défaut ; `scrape-web` log sur
+  stderr (`destination: 2`) pour que la URL résolue reste seule sur stdout.
+  Les `main.js` gardent `console.log`/`console.error` pour le `--help` et les
+  erreurs d'usage.
 - Tests réseau : fixtures locales, jamais d'appel réel.
 - Code de test unitaire : exclusivement dans le répertoire `test/` de chaque module, c'est le seul endroit. Les autres fichiers (`index.js`, `main.js`, `src/shared/*`) ne contiennent que du code métier, jamais de code dédié au test.
 

@@ -16,11 +16,23 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
-
 import { Octokit } from "@octokit/rest";
+import pino from "pino";
+import pinoPretty from "pino-pretty";
 
 import { loadGithubEnv } from "#shared/config.js";
 import { tempDir } from "#shared/tmp.js";
+
+// Pino logger with pino-pretty for human-readable output
+const logger = pino(
+  pinoPretty({
+    colorize: true,
+    singleLine: false,
+    translateTime: "HH:MM:ss Z",
+    ignore: "hostname,pid",
+    destination: 1, // stdout
+  }),
+);
 
 /**
  * Process exit codes.
@@ -230,11 +242,22 @@ async function fetchUpstreamSitesJson(client) {
 }
 
 /**
+ * Logging surface used by {@link pullSitesJson}: the pino `Logger`
+ * created at module scope satisfies it, and tests can inject a fake.
+ *
+ * @typedef {Readonly<{
+ *   info: (message: string) => void,
+ *   error: (message: string) => void,
+ * }>} Logger
+ */
+
+/**
  * Options for {@link pullSitesJson}.
  *
  * @typedef {Readonly<{
  *   client?: GithubClient,
  *   destDir?: string,
+ *   logger?: Logger,
  * }>} PullOptions
  */
 
@@ -254,13 +277,18 @@ async function fetchUpstreamSitesJson(client) {
  */
 export async function pullSitesJson(options = {}) {
   const destDir = (options.destDir ?? tempDir()).replace(/\/+$/, "");
+  const log = options.logger ?? logger;
+  const { owner, repo, branch } = UPSTREAM;
+  log.info(`fetching ${STAGED_SITES_FILE} from ${owner}/${repo}@${branch}`);
   try {
     const github = options.client ?? createGithubClient(loadGithubEnv());
     const file = await fetchUpstreamSitesJson(github);
-    await fs.writeFile(path.join(destDir, STAGED_SITES_FILE), file.raw);
+    const dest = path.join(destDir, STAGED_SITES_FILE);
+    await fs.writeFile(dest, file.raw);
+    log.info(`${STAGED_SITES_FILE} written to ${dest}`);
     return EXIT.OK;
   } catch (error) {
-    console.error(`pullSitesJson: ${error instanceof Error ? error.message : error}`);
+    log.error(`pullSitesJson: ${error instanceof Error ? error.message : error}`);
     return EXIT.ERROR;
   }
 }

@@ -35,7 +35,3 @@ depends = ["lint", "types", "test"]
 [tasks.push]
 description = "Pousse les commits vers GitHub (origin)"
 run = "git push origin HEAD"
-
-[tasks.run]
-description = "Exécute le programme principal"
-run = "node src/main.js {{ arg.* }}"

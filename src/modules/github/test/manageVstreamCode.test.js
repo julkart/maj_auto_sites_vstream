@@ -91,6 +91,28 @@ function makeFakeClient(options) {
 }
 
 /**
+ * Build a fake pino-like logger that records the messages it receives.
+ *
+ * @returns {{
+ *   records: Array<{ level: string, message: string }>,
+ *   info: (message: string) => void,
+ *   error: (message: string) => void,
+ * }}
+ */
+function makeFakeLogger() {
+  /** @type {Array<{ level: string, message: string }>} */
+  const records = [];
+  /**
+   * @param {string} level
+   * @returns {(message: string) => void}
+   */
+  const record = (level) => (message) => {
+    records.push({ level, message });
+  };
+  return { records, info: record("info"), error: record("error") };
+}
+
+/**
  * Base64 payload describing a `sites.json` file.
  *
  * @param {string} content
@@ -219,11 +241,16 @@ test("pullSitesJson exits 2 when the file cannot be found", async () => {
     const client = makeFakeClient({
       tree: { truncated: false, tree: [{ type: "blob", path: "other/file.json" }] },
     });
-    const { code, logs } = await captureLogs(() => pullSitesJson({ client, destDir: dest }));
+    const logger = makeFakeLogger();
+    const code = await pullSitesJson({ client, destDir: dest, logger });
     assert.equal(code, EXIT.ERROR);
     assert.ok(
-      logs.some((line) => line.includes("pullSitesJson")),
+      logger.records.some((record) => record.message.includes("pullSitesJson")),
       "logs the failure",
+    );
+    assert.ok(
+      logger.records.some((record) => record.level === "error"),
+      "logs the failure at error level",
     );
   } finally {
     await fs.rm(dest, { recursive: true, force: true });

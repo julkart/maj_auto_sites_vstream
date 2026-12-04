@@ -51,3 +51,13 @@ filters client-side. This module does the same, strictly sequentially.
 | ----------------- | ------------------------------------------------ | ---------------------------- |
 | `SCRAPE_BASE_URL` | Directory API base URL                           | `https://app.oustreamer.com` |
 | `SCRAPE_DELAY_MS` | Delay in milliseconds between paginated requests | `1000`                       |
+
+## Logging
+
+Diagnostics are logged with **pino** + **pino-pretty** to **stderr**
+(`destination: 2`, logger created at module scope in `index.js`). This keeps
+the resolved URL as the only thing printed on stdout, which is what makes the
+CLI composable (`url=$(node src/modules/scrape-web/main.js --url "$input")`):
+
+- **Levels**: `info` for progress and results, `error` for failures
+- **Messages**: All logs are in English

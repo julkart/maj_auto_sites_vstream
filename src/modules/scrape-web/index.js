@@ -22,7 +22,23 @@
 
 /** @import { ScrapeEnv } from "../../shared/config.js"; */
 
+import pino from "pino";
+import pinoPretty from "pino-pretty";
+
 import { loadScrapeEnv } from "#shared/config.js";
+
+// Pino logger with pino-pretty for human-readable output.
+// Diagnostics go to stderr (fd 2) so that the resolved URL stays the
+// only thing printed on stdout — the CLI's composability contract.
+const logger = pino(
+  pinoPretty({
+    colorize: true,
+    singleLine: false,
+    translateTime: "HH:MM:ss Z",
+    ignore: "hostname,pid",
+    destination: 2, // stderr
+  }),
+);
 
 /**
  * Process exit codes.
@@ -91,6 +107,16 @@ const USER_AGENT =
  */
 
 /**
+ * Logging surface used by {@link resolveUrl}: the pino `Logger` created
+ * at module scope satisfies it, and tests can inject a fake.
+ *
+ * @typedef {Readonly<{
+ *   info: (message: string) => void,
+ *   error: (message: string) => void,
+ * }>} Logger
+ */
+
+/**
  * Options for {@link fetchSites} and {@link resolveUrl}.
  *
  * @typedef {Readonly<{
@@ -100,6 +126,7 @@ const USER_AGENT =
  *   maxAttempts?: number,
  *   fetchImpl?: typeof fetch,
  *   sleep?: (ms: number) => Promise<void>,
+ *   logger?: Logger,
  * }>} FetchSitesOptions
  */
 
@@ -364,9 +391,10 @@ export async function fetchSites(options = {}) {
  *   `EXIT.NOT_FOUND` when no site matches, `EXIT.ERROR` on error.
  */
 export async function resolveUrl(raw, options = {}) {
+  const log = options.logger ?? logger;
   const basename = extractBasename(raw);
   if (basename === null) {
-    console.error(`resolveUrl: cannot extract a basename from "${raw}"`);
+    log.error(`resolveUrl: cannot extract a basename from "${raw}"`);
     return EXIT.ERROR;
   }
 
@@ -374,7 +402,7 @@ export async function resolveUrl(raw, options = {}) {
   const baseUrl = options.baseUrl ?? env.SCRAPE_BASE_URL;
   const delayMs = options.delayMs ?? env.SCRAPE_DELAY_MS;
 
-  console.error(`[1/3] Loading site directory from ${baseUrl} ...`);
+  log.info(`[1/3] Loading site directory from ${baseUrl} ...`);
   let sites;
   try {
     sites = await fetchSites({
@@ -386,15 +414,15 @@ export async function resolveUrl(raw, options = {}) {
       sleep: options.sleep,
     });
   } catch (error) {
-    console.error(`resolveUrl: ${error instanceof Error ? error.message : error}`);
+    log.error(`resolveUrl: ${error instanceof Error ? error.message : error}`);
     return EXIT.ERROR;
   }
-  console.error(`      ${sites.length} site(s) loaded`);
+  log.info(`      ${sites.length} site(s) loaded`);
 
-  console.error(`[2/3] Searching "${basename}" (domain label first, then text) ...`);
+  log.info(`[2/3] Searching "${basename}" (domain label first, then text) ...`);
   const matches = searchSites(sites, basename);
   if (matches.length === 0) {
-    console.error(`      0 result(s) for "${basename}"`);
+    log.info(`      0 result(s) for "${basename}"`);
     return EXIT.NOT_FOUND;
   }
   if (matches.length > 1) {
@@ -402,23 +430,23 @@ export async function resolveUrl(raw, options = {}) {
       .slice(0, 5)
       .map((site) => site.name ?? site.slug ?? "<unnamed>")
       .join(", ");
-    console.error(
+    log.info(
       `      ${matches.length} match(es) — using the first: ${names}${matches.length > 5 ? " …" : ""}`,
     );
   }
   const site = matches[0];
   if (site === undefined) {
-    console.error(`      no match selected for "${basename}"`);
+    log.info(`      no match selected for "${basename}"`);
     return EXIT.ERROR;
   }
 
   const url = resolveSiteUrl(site);
   if (!url) {
-    console.error(`      site "${site.name ?? site.slug ?? basename}" has no resolvable URL`);
+    log.info(`      site "${site.name ?? site.slug ?? basename}" has no resolvable URL`);
     return EXIT.NOT_FOUND;
   }
 
-  console.error(`[3/3] Resolved URL:`);
+  log.info(`[3/3] Resolved URL:`);
   console.log(url);
   return EXIT.OK;
 }

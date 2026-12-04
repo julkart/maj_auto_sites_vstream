@@ -93,6 +93,28 @@ function makeFakeSleep() {
 }
 
 /**
+ * Build a fake pino-like logger that records the messages it receives.
+ *
+ * @returns {{
+ *   records: Array<{ level: string, message: string }>,
+ *   info: (message: string) => void,
+ *   error: (message: string) => void,
+ * }}
+ */
+function makeFakeLogger() {
+  /** @type {Array<{ level: string, message: string }>} */
+  const records = [];
+  /**
+   * @param {string} level
+   * @returns {(message: string) => void}
+   */
+  const record = (level) => (message) => {
+    records.push({ level, message });
+  };
+  return { records, info: record("info"), error: record("error") };
+}
+
+/**
  * A site entry with a resolvable current URL.
  *
  * @param {string} name
@@ -226,17 +248,26 @@ test("resolveUrl prints the resolved URL and exits 0", async () => {
   const site = makeSite("Wawa City", "https://wawacity.rentals");
   const { fetchImpl } = makeFakeFetch([{ data: [site], lastPage: 1 }]);
   const { sleep } = makeFakeSleep();
-  const { code, stdout, stderr } = await captureOutput(() =>
+  const logger = makeFakeLogger();
+  const { code, stdout } = await captureOutput(() =>
     resolveUrl("https://www.wawacity.rentals/stream/xyz", {
       baseUrl: "https://app.oustreamer.com",
       delayMs: 0,
       fetchImpl,
       sleep,
+      logger,
     }),
   );
   assert.equal(code, EXIT.OK);
   assert.equal(stdout, "https://wawacity.rentals");
-  assert.ok(stderr.includes("1 site(s) loaded"));
+  assert.ok(
+    logger.records.some((record) => record.message.includes("1 site(s) loaded")),
+    "logs the directory load diagnostic",
+  );
+  assert.ok(
+    logger.records.some((record) => record.message.includes("Resolved URL")),
+    "logs the resolved-URL step",
+  );
 });
 
 test("resolveUrl exits 1 when no site matches", async () => {
