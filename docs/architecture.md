@@ -233,14 +233,8 @@ description = "Tout vérifier"
 depends = ["lint", "types", "test"]
 
 [tasks.run]
-description = "Pipeline complet (--all) : pull, update des URLs, push SSH"
-run = """
-: "${SSH_MAC:?SSH_MAC is not set (see .env)}"
-: "${SSH_HOST:?SSH_HOST is not set (see .env)}"
-: "${SSH_SRC:?SSH_SRC is not set (see .env)}"
-: "${SSH_DEST:?SSH_DEST is not set (see .env)}"
-node src/main.js --all --mac "$SSH_MAC" --host "$SSH_HOST" --src "$SSH_SRC" --dest "$SSH_DEST"
-"""
+description = "Pipeline complet (--all) : pull, update des URLs, push SSH (voir run.sh)"
+run = "./run.sh"
 
 [tasks.push]
 description = "Pousse les commits vers GitHub (origin)"
@@ -248,7 +242,9 @@ run = "git push origin HEAD"
 ```
 
 On lance par exemple `mise run check`, `mise run run` ou `mise run push`.
-`./run.sh` à la racine est un wrapper fin autour de `mise run run`.
+`./run.sh` à la racine est le lanceur auto-suffisant du pipeline (sans mise :
+il charge le `.env` et appelle `node` directement) ; la tâche mise `run` y
+délègue.
 
 ## 6. Sécurité
 
