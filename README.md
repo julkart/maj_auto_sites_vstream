@@ -1,4 +1,4 @@
-# vstream2
+# maj_auto_sites_vstream
 
 Pipeline de scraping web et de mise à jour de fichiers, avec récupération de code
 source depuis GitHub et déploiement sur un hôte distant par SSH.
@@ -67,7 +67,7 @@ versionnés dans `.env.example`.
 
 ## Dépôt GitHub
 
-Le dépôt `julkart/vstream2` est sur GitHub ; les opérations git passent par
+Le dépôt `julkart/maj_auto_sites_vstream` est sur GitHub ; les opérations git passent par
 SSH (clé `.ssh/id_ed25519_github`, host `github` de `.ssh/config`).
 `mise run push` pousse les commits vers l'origine.
 

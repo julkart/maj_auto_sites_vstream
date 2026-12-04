@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * vstream2 — top-level CLI entry point.
+ * maj_auto_sites_vstream — top-level CLI entry point.
  *
  * Thin CLI layer built on commander: parses the arguments, validates them,
  * then delegates to `./index.js` (pure logic). Run it directly with:
@@ -65,7 +65,7 @@ function usageError(message) {
 function buildProgram() {
   const program = new Command();
   program
-    .name("vstream2")
+    .name("maj_auto_sites_vstream")
     .description(
       "Web scraping and file-update pipeline: pull sites.json from GitHub, " +
         "update its URLs, push the file to a remote host over SSH.",

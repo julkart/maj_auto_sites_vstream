@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# vstream2 — pipeline complet (--all).
+# maj_auto_sites_vstream — pipeline complet (--all).
 # Self-contained runner: no mise required. Loads .env and calls node directly.
 # The same runner is used by the `run` mise task (single source of truth).
 set -euo pipefail

@@ -1,4 +1,4 @@
-# Architecture — vstream2
+# Architecture — maj_auto_sites_vstream
 
 Pipeline de scraping web et de mise à jour de fichiers, avec récupération de code
 source depuis GitHub et déploiement sur un hôte distant par SSH.
@@ -42,7 +42,7 @@ source depuis GitHub et déploiement sur un hôte distant par SSH.
 ## 3. Architecture
 
 ```
-vstream2/
+maj_auto_sites_vstream/
 ├─ mise.toml              # outils, env (.env), tâches (install, test, lint, check, push)
 ├─ .env.example           # versionné ; .env est dans .gitignore
 ├─ package.json           # type: module, "imports": "#shared/*"
@@ -147,12 +147,12 @@ identique partout :
 
 ### Variables d'environnement (`.env.example`)
 
-| Variables                                                  | Rôle                                     |
-| ---------------------------------------------------------- | ---------------------------------------- |
-| `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`              | Accès GitHub (dépôt `julkart/vstream2`)  |
-| `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_IDENTITY`         | Connexion SSH (clé, pas de mot de passe) |
-| `SSH_MAC`, `WOL_BROADCAST`                                 | WakeOnLAN (MAC cible, adresse broadcast) |
-| `SCRAPE_BASE_URL`, `SCRAPE_DELAY_MS`, `SCRAPE_CONCURRENCY` | Scraping                                 |
+| Variables                                                  | Rôle                                                  |
+| ---------------------------------------------------------- | ----------------------------------------------------- |
+| `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`              | Accès GitHub (dépôt `julkart/maj_auto_sites_vstream`) |
+| `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_IDENTITY`         | Connexion SSH (clé, pas de mot de passe)              |
+| `SSH_MAC`, `WOL_BROADCAST`                                 | WakeOnLAN (MAC cible, adresse broadcast)              |
+| `SCRAPE_BASE_URL`, `SCRAPE_DELAY_MS`, `SCRAPE_CONCURRENCY` | Scraping                                              |
 
 Chargement : mise (`_.file = ".env"`) pour les tâches, et
 `process.loadEnvFile()` dans `#shared/config.js` pour exécuter un module sans
@@ -258,7 +258,7 @@ délègue.
   valeur vit dans `.env` (`GITHUB_TOKEN`) et n'est jamais versionnée.
 - L'authentification SSH passe par une clé (`SSH_IDENTITY`) ou ssh-agent, sans
   mot de passe en clair. La vérification des `known_hosts` reste activée.
-- Le dépôt `julkart/vstream2` est sur GitHub ; les opérations git passent par
+- Le dépôt `julkart/maj_auto_sites_vstream` est sur GitHub ; les opérations git passent par
   SSH (clé `.ssh/id_ed25519_github`, host `github` de `.ssh/config`), et
   `mise run push` pousse les commits vers l'origine.
 - `ssh-push` tourne en `--dry-run` par défaut ; ne jamais cibler l'hôte de

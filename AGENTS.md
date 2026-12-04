@@ -1,4 +1,4 @@
-# vstream2
+# maj_auto_sites_vstream
 
 Pipeline de scraping web et de mise à jour de fichiers, avec récupération de code
 source depuis GitHub et déploiement sur un hôte distant par SSH.
@@ -60,7 +60,7 @@ et il s'exécute seul.
 
 - `.env` est chargé par mise (`_.file`) et par `process.loadEnvFile()` dans `#shared/config.js`.
 - `.env` est gitignoré ; `.env.example` est versionné (modèle des secrets).
-- GitHub : dépôt `julkart/vstream2`, remote SSH `git@github.com` avec la clé
+- GitHub : dépôt `julkart/maj_auto_sites_vstream`, remote SSH `git@github.com` avec la clé
   `id_ed25519_github`. Pas de CI, pas de GitHub Actions. Le token fine-grained
   est dans `.env` (`GITHUB_TOKEN`).
 - Le code partagé s'importe via l'alias `#shared/*` (voir `package.json`, `imports`).

@@ -1,5 +1,5 @@
 {
-  "name": "vstream2",
+  "name": "maj_auto_sites_vstream",
   "version": "0.1.0",
   "description": "Web scraping and file-update pipeline with GitHub fetch and SSH deployment",
   "private": true,

@@ -1,5 +1,5 @@
 /**
- * vstream2 — pure logic of the top-level orchestrator.
+ * maj_auto_sites_vstream — pure logic of the top-level orchestrator.
  *
  * Coordinates the three modules:
  *

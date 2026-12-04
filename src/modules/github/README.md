@@ -68,7 +68,7 @@ above, and authentication (when desired) comes from the project-wide `.env`.
 | -------------- | ---------------------------------------------------------- |
 | `GITHUB_TOKEN` | Fine-grained token used by Octokit when present. Optional. |
 | `GITHUB_OWNER` | Project owner (`julkart`).                                 |
-| `GITHUB_REPO`  | This repository name (`vstream2`).                         |
+| `GITHUB_REPO`  | This repository name (`maj_auto_sites_vstream`).           |
 
 A public-repo client works without a token (GitHub allows 60 requests/hour per
 IP for unauthenticated access); providing the token raises that to 5000/hour.
