@@ -11,7 +11,7 @@ optional recursive tree search when the file has moved) is enough to locate it.
 node src/modules/github/main.js --pull
 
 # Pull into a specific directory.
-node src/modules/github/main.js --pull --to "/var/home/julien/Sites"
+node src/modules/github/main.js --pull --to "/var/home/user/Sites"
 ```
 
 ## CLI options

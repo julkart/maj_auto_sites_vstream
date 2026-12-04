@@ -121,3 +121,42 @@ export function loadScrapeEnv() {
     SCRAPE_DELAY_MS: parsed.data.SCRAPE_DELAY_MS ?? 1000,
   };
 }
+
+/**
+ * Validated WakeOnLAN environment variables.
+ *
+ * @typedef {Readonly<{
+ *   WOL_BROADCAST: string,
+ * }>} WolEnv
+ */
+
+const wolEnvSchema = z.object({
+  /**
+   * Optional: broadcast address used for the WOL magic packet
+   * (default: 192.168.0.255).
+   */
+  WOL_BROADCAST: z.string().min(1).optional(),
+});
+
+/**
+ * Validate the WakeOnLAN environment variables.
+ *
+ * @returns {WolEnv} The validated variables (defaults applied).
+ * @throws {Error} When a variable is invalid.
+ */
+export function loadWolEnv() {
+  loadEnvFileOnce();
+  const raw = {
+    WOL_BROADCAST: emptyToUndefined(process.env.WOL_BROADCAST),
+  };
+  const parsed = wolEnvSchema.safeParse(raw);
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `${issue.path.join(".") || "<root>"}: ${issue.message}`)
+      .join("; ");
+    throw new Error(`invalid WakeOnLAN environment: ${details}`);
+  }
+  return {
+    WOL_BROADCAST: parsed.data.WOL_BROADCAST ?? "192.168.0.255",
+  };
+}

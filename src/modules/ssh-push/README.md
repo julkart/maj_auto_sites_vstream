@@ -7,10 +7,10 @@ Wakes a remote host via WakeOnLAN, waits for wake, then copies a file via SSH wi
 ```sh
 node src/modules/ssh-push/main.js --help
 node src/modules/ssh-push/main.js \
-  --mac 1C:69:7A:6A:38:57 \
-  --host nucsalon \
+  --mac AA:BB:CC:DD:EE:FF \
+  --host remote-host \
   --src /tmp/.vstream/sites.json \
-  --dest /var/home/julien/.var/app/tv.kodi.Kodi/data/userdata/addon_data/plugin.video.vstream \
+  --dest /var/home/user/.var/app/tv.kodi.Kodi/data/userdata/addon_data/plugin.video.vstream \
   sites.json
 ```
 
@@ -24,6 +24,12 @@ node src/modules/ssh-push/main.js \
 | `--dest <DEST>` | Destination directory on the remote host (required). |
 | `<filename>`    | Name of the file to push (positional, required).     |
 | `-h, --help`    | Show this help text.                                 |
+
+## Environment
+
+| Variable        | Description                                                            |
+| --------------- | ---------------------------------------------------------------------- |
+| `WOL_BROADCAST` | Broadcast address for the WOL magic packet (default: `192.168.0.255`). |
 
 ## Exit codes
 

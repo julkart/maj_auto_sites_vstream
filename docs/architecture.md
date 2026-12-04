@@ -151,6 +151,7 @@ identique partout :
 | ---------------------------------------------------------- | ---------------------------------------- |
 | `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`              | Accès GitHub (dépôt `julkart/vstream2`)  |
 | `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_IDENTITY`         | Connexion SSH (clé, pas de mot de passe) |
+| `SSH_MAC`, `WOL_BROADCAST`                                 | WakeOnLAN (MAC cible, adresse broadcast) |
 | `SCRAPE_BASE_URL`, `SCRAPE_DELAY_MS`, `SCRAPE_CONCURRENCY` | Scraping                                 |
 
 Chargement : mise (`_.file = ".env"`) pour les tâches, et

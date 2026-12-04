@@ -93,14 +93,33 @@ function useFake(responder) {
 /* wakeHost                                                                  */
 /* ------------------------------------------------------------------------- */
 
-test("wakeHost sends the magic packet with the broadcast option and MAC", async () => {
-  const result = await wakeHost({ mac: "1C:69:7A:6A:38:57" });
+test("wakeHost sends the magic packet with the broadcast and MAC", async () => {
+  const result = await wakeHost({
+    mac: "AA:BB:CC:DD:EE:FF",
+    broadcast: "192.168.0.255",
+  });
 
   assert.equal(result.success, true);
   assert.equal(result.error, undefined);
   assert.deepEqual(calls, [
-    { cmd: "wakeonlan", args: ["-o", "192.168.1.255", "1C:69:7A:6A:38:57"] },
+    { cmd: "wakeonlan", args: ["-o", "192.168.0.255", "AA:BB:CC:DD:EE:FF"] },
   ]);
+});
+
+test("wakeHost falls back to the WOL_BROADCAST environment variable", async () => {
+  const previous = process.env.WOL_BROADCAST;
+  process.env.WOL_BROADCAST = "10.0.0.255";
+  try {
+    const result = await wakeHost({ mac: "AA:BB:CC:DD:EE:FF" });
+
+    assert.equal(result.success, true);
+    assert.deepEqual(calls, [
+      { cmd: "wakeonlan", args: ["-o", "10.0.0.255", "AA:BB:CC:DD:EE:FF"] },
+    ]);
+  } finally {
+    if (previous === undefined) delete process.env.WOL_BROADCAST;
+    else process.env.WOL_BROADCAST = previous;
+  }
 });
 
 test("wakeHost reports when wakeonlan is missing from PATH", async () => {
@@ -113,7 +132,7 @@ test("wakeHost reports when wakeonlan is missing from PATH", async () => {
     };
   });
 
-  const result = await wakeHost({ mac: "1C:69:7A:6A:38:57" });
+  const result = await wakeHost({ mac: "AA:BB:CC:DD:EE:FF" });
 
   assert.equal(result.success, false);
   assert.equal(result.error, "wakeonlan not found on PATH");
@@ -133,10 +152,12 @@ test("wakeHost reports the exit status and stderr on failure", async () => {
 /* ------------------------------------------------------------------------- */
 
 test("verifyWake succeeds when SSH responds", async () => {
-  const result = await verifyWake({ host: "nucsalon" });
+  const result = await verifyWake({ host: "remote-host" });
 
   assert.equal(result.success, true);
-  assert.deepEqual(calls, [{ cmd: "ssh", args: ["-o", "ConnectTimeout=5", "nucsalon", "echo"] }]);
+  assert.deepEqual(calls, [
+    { cmd: "ssh", args: ["-o", "ConnectTimeout=5", "remote-host", "echo"] },
+  ]);
 });
 
 test("verifyWake retries until SSH responds", async () => {
@@ -146,7 +167,7 @@ test("verifyWake retries until SSH responds", async () => {
     return { status: attempts === 1 ? 1 : 0, stdout: "", stderr: "" };
   });
 
-  const result = await verifyWake({ host: "nucsalon" });
+  const result = await verifyWake({ host: "remote-host" });
 
   assert.equal(result.success, true);
   assert.equal(attempts, 2);
@@ -155,7 +176,7 @@ test("verifyWake retries until SSH responds", async () => {
 test("verifyWake reports the host unreachable after the timeout", async () => {
   useFake(() => ({ status: 1, stdout: "", stderr: "" }));
 
-  const result = await verifyWake({ host: "nucsalon", timeout: 1000 });
+  const result = await verifyWake({ host: "remote-host", timeout: 1000 });
 
   assert.equal(result.success, false);
   assert.equal(result.error, "host unreachable");
@@ -174,21 +195,21 @@ test("checkAndRotateRemoteFile succeeds without rotating when the file is absent
   useFake(() => ({ status: 1, stdout: "", stderr: "No such file or directory" }));
 
   const result = await checkAndRotateRemoteFile({
-    host: "nucsalon",
-    dest: "/var/home/julien",
+    host: "remote-host",
+    dest: "/var/home/user",
     filename: "sites.json",
   });
 
   assert.equal(result.success, true);
   assert.equal(calls.length, 1);
   assert.equal(calls[0]?.cmd, "ssh");
-  assert.equal(calls[0]?.args[1], "ls -la /var/home/julien/sites.json");
+  assert.equal(calls[0]?.args[1], "ls -la /var/home/user/sites.json");
 });
 
 test("checkAndRotateRemoteFile rotates an existing remote file", async () => {
   const result = await checkAndRotateRemoteFile({
-    host: "nucsalon",
-    dest: "/var/home/julien",
+    host: "remote-host",
+    dest: "/var/home/user",
     filename: "sites.json",
   });
 
@@ -196,7 +217,7 @@ test("checkAndRotateRemoteFile rotates an existing remote file", async () => {
   assert.equal(calls.length, 2);
   assert.match(
     calls[1]?.args[1] ?? "",
-    /^mv "\/var\/home\/julien\/sites\.json" "\/var\/home\/julien\/sites\.json\.\d{4}-\d{2}-\d{2}T\d{3}"$/,
+    /^mv "\/var\/home\/user\/sites\.json" "\/var\/home\/user\/sites\.json\.\d{4}-\d{2}-\d{2}T\d{3}"$/,
   );
 });
 
@@ -209,8 +230,8 @@ test("checkAndRotateRemoteFile reports a failure when the rotation fails", async
   });
 
   const result = await checkAndRotateRemoteFile({
-    host: "nucsalon",
-    dest: "/var/home/julien",
+    host: "remote-host",
+    dest: "/var/home/user",
     filename: "sites.json",
   });
 
@@ -226,14 +247,14 @@ test("checkAndRotateRemoteFile reports a failure when the rotation fails", async
 test("copyToRemote copies the source file to the remote destination", async () => {
   const result = await copyToRemote({
     src: "/tmp/sites.json",
-    host: "nucsalon",
-    dest: "/var/home/julien",
+    host: "remote-host",
+    dest: "/var/home/user",
     filename: "sites.json",
   });
 
   assert.equal(result.success, true);
   assert.deepEqual(calls, [
-    { cmd: "scp", args: ["/tmp/sites.json", "nucsalon:/var/home/julien/sites.json"] },
+    { cmd: "scp", args: ["/tmp/sites.json", "remote-host:/var/home/user/sites.json"] },
   ]);
 });
 
@@ -242,8 +263,8 @@ test("copyToRemote reports the stderr message when SCP fails", async () => {
 
   const result = await copyToRemote({
     src: "/tmp/sites.json",
-    host: "nucsalon",
-    dest: "/var/home/julien",
+    host: "remote-host",
+    dest: "/var/home/user",
     filename: "sites.json",
   });
 
@@ -257,10 +278,10 @@ test("copyToRemote reports the stderr message when SCP fails", async () => {
 
 test("pushSitesFile completes wake, verify, rotation and copy", async () => {
   const result = await pushSitesFile({
-    mac: "1C:69:7A:6A:38:57",
-    host: "nucsalon",
+    mac: "AA:BB:CC:DD:EE:FF",
+    host: "remote-host",
     src: "/tmp/sites.json",
-    dest: "/var/home/julien",
+    dest: "/var/home/user",
     filename: "sites.json",
   });
 
@@ -282,10 +303,10 @@ test("pushSitesFile aborts when wakeonlan is missing", async () => {
   });
 
   const result = await pushSitesFile({
-    mac: "1C:69:7A:6A:38:57",
-    host: "nucsalon",
+    mac: "AA:BB:CC:DD:EE:FF",
+    host: "remote-host",
     src: "/tmp/sites.json",
-    dest: "/var/home/julien",
+    dest: "/var/home/user",
     filename: "sites.json",
   });
 
@@ -304,10 +325,10 @@ test("pushSitesFile aborts when the host stays unreachable", async () => {
   });
 
   const result = await pushSitesFile({
-    mac: "1C:69:7A:6A:38:57",
-    host: "nucsalon",
+    mac: "AA:BB:CC:DD:EE:FF",
+    host: "remote-host",
     src: "/tmp/sites.json",
-    dest: "/var/home/julien",
+    dest: "/var/home/user",
     filename: "sites.json",
   });
 
@@ -332,10 +353,10 @@ test("pushSitesFile aborts when the remote rotation fails", async () => {
   });
 
   const result = await pushSitesFile({
-    mac: "1C:69:7A:6A:38:57",
-    host: "nucsalon",
+    mac: "AA:BB:CC:DD:EE:FF",
+    host: "remote-host",
     src: "/tmp/sites.json",
-    dest: "/var/home/julien",
+    dest: "/var/home/user",
     filename: "sites.json",
   });
 
@@ -354,10 +375,10 @@ test("pushSitesFile aborts when the SCP copy fails", async () => {
   });
 
   const result = await pushSitesFile({
-    mac: "1C:69:7A:6A:38:57",
-    host: "nucsalon",
+    mac: "AA:BB:CC:DD:EE:FF",
+    host: "remote-host",
     src: "/tmp/sites.json",
-    dest: "/var/home/julien",
+    dest: "/var/home/user",
     filename: "sites.json",
   });
 

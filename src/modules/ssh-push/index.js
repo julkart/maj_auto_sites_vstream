@@ -6,6 +6,7 @@
 import { spawnSync } from "node:child_process";
 import pino from "pino";
 import pinoPretty from "pino-pretty";
+import { loadWolEnv } from "#shared/config.js";
 
 // Pino logger with pino-pretty for human-readable output
 const logger = pino(
@@ -23,11 +24,13 @@ const logger = pino(
  *
  * @param {Object} options - Configuration options.
  * @param {string} [options.mac] - MAC address of the target host (required).
+ * @param {string} [options.broadcast] - Broadcast address for the WOL magic packet. Falls back to the `WOL_BROADCAST` environment variable (default: 192.168.0.255).
  * @returns {Promise<{success: boolean, error?: string}>}
  */
-export async function wakeHost({ mac = "" }) {
+export async function wakeHost({ mac = "", broadcast } = {}) {
   logger.info("waking host via WakeOnLAN");
-  const r = spawnSync("wakeonlan", ["-o", "192.168.1.255", mac], {
+  const wolBroadcast = broadcast ?? loadWolEnv().WOL_BROADCAST;
+  const r = spawnSync("wakeonlan", ["-o", wolBroadcast, mac], {
     encoding: "utf8",
   });
   if (r.error && /ENOENT/i.test(String(r.error.message || ""))) {

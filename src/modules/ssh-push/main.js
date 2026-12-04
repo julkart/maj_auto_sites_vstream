@@ -19,10 +19,10 @@ Options:
 
 Examples:
   node src/modules/ssh-push/main.js \
-    --mac 1C:69:7A:6A:38:57 \
-    --host nucsalon \
+    --mac AA:BB:CC:DD:EE:FF \
+    --host remote-host \
     --src /tmp/sites.json \
-    --dest /var/home/julien/.var/app/tv.kodi.Kodi/data/userdata/addon_data/plugin.video.vstream \
+    --dest /var/home/user/.var/app/tv.kodi.Kodi/data/userdata/addon_data/plugin.video.vstream \
     sites.json
 `;
 
