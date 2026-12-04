@@ -28,6 +28,22 @@ Chaque module est indépendant : son propre `main.js` (CLI), son `index.js`
 node src/modules/<nom>/main.js --help
 ```
 
+## Orchestrateur (racine)
+
+`src/main.js` est le CLI de niveau supérieur (**commander**) ; `src/index.js`
+contient la logique pure. Quatre modes d'action exclusifs :
+
+```bash
+node src/main.js --pull [--to <dir>]          # module github
+node src/main.js --url <url>                  # module scrape-web
+node src/main.js --mac <MAC> --host <HOST> --src <SRC> --dest <DEST>  # module ssh-push
+node src/main.js --all --mac <MAC> --host <HOST> --src <SRC> --dest <DEST>
+```
+
+`--all` enchaîne les étapes : récupération de `sites.json` depuis GitHub,
+mise à jour des URLs (module `scrape-web`), puis poussée du fichier vers
+l'hôte distant. `-h`/`--help` affiche l'aide.
+
 ## Journalisation
 
 Chaque module journalise via **pino** + **pino-pretty** (logger créé dans

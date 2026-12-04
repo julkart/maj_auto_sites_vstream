@@ -3,8 +3,7 @@
 Pipeline de scraping web et de mise à jour de fichiers, avec récupération de code
 source depuis GitHub et déploiement sur un hôte distant par SSH.
 
-**État :** squelette en place (structure, `package.json`, `mise.toml`, dépendances,
-configuration) ; la logique des modules est en cours d'implémentation.
+**État :** modules et orchestrateur de niveau supérieur implémentés et testés.
 
 ## 1. Résumé des besoins
 
@@ -54,6 +53,8 @@ vstream2/
 ├─ docs/
 │  └─ architecture.md     # ce fichier
 └─ src/
+   ├─ index.js             # orchestrateur : logique pure (pull, scrape, push, --all)
+   ├─ main.js              # CLI de niveau supérieur (commander)
    ├─ shared/
    │  ├─ config.js        # charge .env (process.loadEnvFile) + validation zod
    │  └─ tmp.js           # répertoire de travail : <tmp système>/.vstream (os.tmpdir)
@@ -74,6 +75,43 @@ vstream2/
 **Pipeline :** `scrape-web` (données web) et `github` (code source) alimentent
 `ssh-push`, qui déploie le résultat sur l'hôte distant.
 
+### Orchestrateur de niveau supérieur
+
+`src/main.js` (CLI **commander**) + `src/index.js` (logique pure) orchestrent
+les modules. Quatre modes d'action **exclusifs** :
+
+| Mode | Options                           | Action                                                |
+| ---- | --------------------------------- | ----------------------------------------------------- |
+| pull | `--pull [--to <dir>]`             | Récupère `sites.json` depuis GitHub (module `github`) |
+| url  | `--url <valeur>`                  | Résout une URL (module `scrape-web`)                  |
+| push | `--mac --host --src --dest`       | Pousse un fichier (module `ssh-push`)                 |
+| all  | `--all --mac --host --src --dest` | Pipeline complet, ci-dessous                          |
+
+`-h`/`--help` (commander) affiche l'aide ; sans option, l'aide est affichée et
+le code de sortie est 0. Une option inattendue ou une combinaison non
+autorisée (ex. `--to` sans `--pull`) produit une erreur d'usage (sortie 1).
+
+**Pipeline `--all`** (logs pino à chaque étape) :
+
+1. Pull `sites.json` depuis GitHub (`dataDir()`) et vérification du fichier.
+2. Copie de travail `sites.old.json` : c'est elle qui est **parsée** pour
+   lire les vieilles URLs ; `sites.json` est le fichier **mis à jour**.
+3. Pour chaque entrée ayant un champ `url` non vide : invocation du CLI du
+   module `scrape-web` (`--url <oldUrl>`). Sur succès (sortie 0), le stdout
+   porte le `newUrl` ; toutes les occurrences **entre guillemets** de
+   `oldUrl` dans `sites.json` sont remplacées par `newUrl` (remplacement de
+   chaîne, pas de re-sérialisation : indentation et fins de ligne CRLF
+   préservées). Une entrée en échec garde son URL et la boucle continue ;
+   seul un échec majeur (pull, copie, parse, écriture, push) stoppe le
+   pipeline.
+4. Pousse `sites.json` vers l'hôte distant (module `ssh-push`).
+
+**Pourquoi commander ici ?** Le CLI de niveau supérieur a des modes
+mutuellement exclusifs avec options conditionnelles (`--to` seulement avec
+`--pull`, `--all` exige les quatre options push) : commander gère cela
+naturellement, là où `parseArgs` (modules) resterait verbeux. Les modules
+conserveront `parseArgs`.
+
 ### Contrat d'un module
 
 - `index.js` contient la logique pure, sous forme de fonctions exportées. C'est ce
@@ -85,8 +123,8 @@ vstream2/
 
 ### Logs (pino)
 
-Chaque module crée son propre logger **pino** au niveau module dans son
-`index.js`, avec **pino-pretty** pour une sortie lisible. Configuration
+Chaque `index.js` (modules et orchestrateur) crée son propre logger **pino**
+au niveau module, avec **pino-pretty** pour une sortie lisible. Configuration
 identique partout :
 
 | Option          | Valeur           |
@@ -96,13 +134,14 @@ identique partout :
 | `translateTime` | `"HH:MM:ss Z"`   |
 | `ignore`        | `"hostname,pid"` |
 
-- `ssh-push` et `github` : `destination: 1` (stdout).
+- `src/index.js` (orchestrateur), `ssh-push` et `github` : `destination: 1`
+  (stdout).
 - `scrape-web` : `destination: 2` (stderr) — la URL résolue doit rester la
   seule chose imprimée sur stdout (contrat de composition du CLI).
-- Les `main.js` (couche CLI) gardent `console.log`/`console.error` pour le
+- Les `main.js` (couches CLI) gardent `console.log`/`console.error` pour le
   `--help` et les erreurs d'usage.
-- Les modules importent `pino` et `pino-pretty` directement (pas de wrapper
-  partagé).
+- Chaque `index.js` importe `pino` et `pino-pretty` directement (pas de
+  wrapper partagé).
 - Le logger est injectable (option `logger`) pour les tests, qui injectent
   un faux logger au lieu de capturer la console.
 
@@ -139,22 +178,22 @@ plus testable qu'un `sed` distant.
 
 ## 4. Bibliothèques
 
-| Besoin                    | Choix                                               | Remarque                                                                                                                                         |
-| ------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CLI façon getopt          | `node:util` `parseArgs`                             | Natif, zéro dépendance. Commander.js seulement si des sous-commandes riches sont nécessaires.                                                    |
-| Tests                     | `node:test` + `node:assert`                         | Natif, couverture intégrée à `node --test`.                                                                                                      |
-| Fichiers et répertoires   | `node:fs/promises`, `node:path`, `fs.glob`, `fs.cp` | Natif, pas besoin de fast-glob ni de fs-extra.                                                                                                   |
-| Config / `.env`           | `process.loadEnvFile()` + **zod**                   | mise charge le `.env` ; `loadEnvFile` permet de lancer un module sans mise ; zod valide au démarrage.                                            |
-| HTTP                      | `fetch` natif                                       | `p-retry` / `p-limit` pour les reprises et la concurrence : à ajouter seulement si besoin (non installés).                                       |
-| Scraping HTML statique    | **cheerio**                                         | Léger et rapide.                                                                                                                                 |
-| Scraping de pages avec JS | **playwright** (optionnel)                          | À n'ajouter que si nécessaire (non installé).                                                                                                    |
-| GitHub                    | **octokit** (`@octokit/rest`)                       | Télécharge l'archive d'un dépôt via l'API sans git. `tar` (optionnel) pour l'extraction ; `simple-git` si de vrais clones avec historique.       |
-| SSH, exec et copie        | **node-ssh** (basé sur `ssh2`)                      | Pensé pour exécuter des commandes à distance, avec envoi et récupération de fichiers ou de répertoires.                                          |
-| SFTP intensif             | `ssh2-sftp-client` (alternative)                    | La lib SFTP la plus utilisée ; à prendre si le transfert de fichiers devient l'essentiel.                                                        |
-| Logs                      | **pino** + **pino-pretty**                          | Chaque module crée son logger dans son `index.js` ; `scrape-web` log sur stderr (`destination: 2`), les autres sur stdout. Voir « Logs (pino) ». |
-| Lint / format             | **Biome**                                           | Un seul outil, configuration minimale. ESLint 9 + Prettier restent une alternative.                                                              |
-| Documentation             | JSDoc + README par module + `--help`                | TypeDoc en option.                                                                                                                               |
-| CI                        | Aucune pour l'instant                               | Si une CI arrive : GitHub Actions + `jdx/mise-action` pour réutiliser les mêmes tâches que le poste.                                             |
+| Besoin                    | Choix                                                                    | Remarque                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CLI façon getopt          | `node:util` `parseArgs` (modules) ; **commander** (orchestrateur racine) | Natif pour les modules ; commander pour les modes exclusifs du CLI de niveau supérieur.                                                          |
+| Tests                     | `node:test` + `node:assert`                                              | Natif, couverture intégrée à `node --test`.                                                                                                      |
+| Fichiers et répertoires   | `node:fs/promises`, `node:path`, `fs.glob`, `fs.cp`                      | Natif, pas besoin de fast-glob ni de fs-extra.                                                                                                   |
+| Config / `.env`           | `process.loadEnvFile()` + **zod**                                        | mise charge le `.env` ; `loadEnvFile` permet de lancer un module sans mise ; zod valide au démarrage.                                            |
+| HTTP                      | `fetch` natif                                                            | `p-retry` / `p-limit` pour les reprises et la concurrence : à ajouter seulement si besoin (non installés).                                       |
+| Scraping HTML statique    | **cheerio**                                                              | Léger et rapide.                                                                                                                                 |
+| Scraping de pages avec JS | **playwright** (optionnel)                                               | À n'ajouter que si nécessaire (non installé).                                                                                                    |
+| GitHub                    | **octokit** (`@octokit/rest`)                                            | Télécharge l'archive d'un dépôt via l'API sans git. `tar` (optionnel) pour l'extraction ; `simple-git` si de vrais clones avec historique.       |
+| SSH, exec et copie        | **node-ssh** (basé sur `ssh2`)                                           | Pensé pour exécuter des commandes à distance, avec envoi et récupération de fichiers ou de répertoires.                                          |
+| SFTP intensif             | `ssh2-sftp-client` (alternative)                                         | La lib SFTP la plus utilisée ; à prendre si le transfert de fichiers devient l'essentiel.                                                        |
+| Logs                      | **pino** + **pino-pretty**                                               | Chaque module crée son logger dans son `index.js` ; `scrape-web` log sur stderr (`destination: 2`), les autres sur stdout. Voir « Logs (pino) ». |
+| Lint / format             | **Biome**                                                                | Un seul outil, configuration minimale. ESLint 9 + Prettier restent une alternative.                                                              |
+| Documentation             | JSDoc + README par module + `--help`                                     | TypeDoc en option.                                                                                                                               |
+| CI                        | Aucune pour l'instant                                                    | Si une CI arrive : GitHub Actions + `jdx/mise-action` pour réutiliser les mêmes tâches que le poste.                                             |
 
 ## 5. mise.toml
 
