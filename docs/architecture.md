@@ -61,7 +61,8 @@ maj_auto_sites_vstream/
    └─ modules/
       ├─ scrape-web/      # main.js  index.js  README.md  test/
       ├─ github/          # (même structure)
-      └─ ssh-push/
+      ├─ ssh-push/
+      └─ wake/
 ```
 
 ### Modules
@@ -71,6 +72,7 @@ maj_auto_sites_vstream/
 | `scrape-web` | Web scraping (cheerio)                                                           |
 | `github`     | Récupération de code source depuis GitHub (@octokit/rest)                        |
 | `ssh-push`   | Copie et remplacement sur un hôte SSH (`spawnSync` ssh/scp) ; opérations réelles |
+| `wake`       | Wake-on-LAN (`wakeonlan`) et vérification du boot (ssh) ; réutilisé par ssh-push |
 
 **Pipeline :** `scrape-web` (données web) et `github` (code source) alimentent
 `ssh-push`, qui déploie le résultat sur l'hôte distant.

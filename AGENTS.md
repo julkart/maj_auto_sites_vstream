@@ -34,6 +34,7 @@ dans `mise.toml`.
 | `src/modules/scrape-web` | Web scraping (cheerio)                                         |
 | `src/modules/github`     | Récupération de code source depuis GitHub (@octokit/rest)      |
 | `src/modules/ssh-push`   | Copie et remplacement sur un hôte SSH (`spawnSync` ssh/scp)    |
+| `src/modules/wake`       | Wake-on-LAN (wakeonlan) et vérification du boot (ssh)          |
 
 Chaque module est indépendant : son propre `main.js`, son CLI, son répertoire `test/`,
 et il s'exécute seul.

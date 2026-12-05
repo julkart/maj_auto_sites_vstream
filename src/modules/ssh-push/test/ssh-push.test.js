@@ -18,14 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, mock, test } from "node:test";
 
-import {
-  checkAndRotateRemoteFile,
-  copyToRemote,
-  EXIT,
-  pushSitesFile,
-  verifyWake,
-  wakeHost,
-} from "../index.js";
+import { checkAndRotateRemoteFile, copyToRemote, EXIT, pushSitesFile } from "../index.js";
 
 /**
  * Recorded spawnSync calls.
@@ -107,114 +100,6 @@ function useFake(responder) {
   mock.method(childProcess, "spawnSync", fake);
   syncBuiltinESMExports();
 }
-
-/* ------------------------------------------------------------------------- */
-/* wakeHost                                                                  */
-/* ------------------------------------------------------------------------- */
-
-test("wakeHost sends the magic packet with the broadcast and MAC", async () => {
-  const result = await wakeHost({
-    mac: "AA:BB:CC:DD:EE:FF",
-    broadcast: "192.168.0.255",
-  });
-
-  assert.equal(result.success, true);
-  assert.equal(result.error, undefined);
-  assert.deepEqual(calls, [
-    { cmd: "wakeonlan", args: ["-o", "192.168.0.255", "AA:BB:CC:DD:EE:FF"] },
-  ]);
-});
-
-test("wakeHost falls back to the WOL_BROADCAST environment variable", async () => {
-  const previous = process.env.WOL_BROADCAST;
-  process.env.WOL_BROADCAST = "10.0.0.255";
-  try {
-    const result = await wakeHost({ mac: "AA:BB:CC:DD:EE:FF" });
-
-    assert.equal(result.success, true);
-    assert.deepEqual(calls, [
-      { cmd: "wakeonlan", args: ["-o", "10.0.0.255", "AA:BB:CC:DD:EE:FF"] },
-    ]);
-  } finally {
-    if (previous === undefined) delete process.env.WOL_BROADCAST;
-    else process.env.WOL_BROADCAST = previous;
-  }
-});
-
-test("wakeHost reports when wakeonlan is missing from PATH", async () => {
-  useFake(() => {
-    return {
-      status: null,
-      stdout: "",
-      stderr: "",
-      error: Object.assign(new Error("spawn wakeonlan ENOENT"), { code: "ENOENT" }),
-    };
-  });
-
-  const result = await wakeHost({ mac: "AA:BB:CC:DD:EE:FF" });
-
-  assert.equal(result.success, false);
-  assert.equal(result.error, "wakeonlan not found on PATH");
-});
-
-test("wakeHost reports the exit status and stderr on failure", async () => {
-  useFake(() => ({ status: 2, stdout: "", stderr: "host unreachable" }));
-
-  const result = await wakeHost({ mac: "AA:BB:CC:DD:EE:FF" });
-
-  assert.equal(result.success, false);
-  assert.equal(result.error, "wakeonlan failed (exit 2): host unreachable");
-});
-
-/* ------------------------------------------------------------------------- */
-/* verifyWake                                                                */
-/* ------------------------------------------------------------------------- */
-
-test("verifyWake succeeds when SSH responds", async () => {
-  const result = await verifyWake({ host: "remote-host" });
-
-  assert.equal(result.success, true);
-  assert.deepEqual(calls, [
-    {
-      cmd: "ssh",
-      args: [
-        "-o",
-        "ConnectTimeout=5",
-        "-o",
-        "StrictHostKeyChecking=accept-new",
-        "remote-host",
-        "echo",
-      ],
-    },
-  ]);
-});
-
-test("verifyWake retries until SSH responds", async () => {
-  let attempts = 0;
-  useFake(() => {
-    attempts += 1;
-    return { status: attempts === 1 ? 1 : 0, stdout: "", stderr: "" };
-  });
-
-  const result = await verifyWake({ host: "remote-host" });
-
-  assert.equal(result.success, true);
-  assert.equal(attempts, 2);
-});
-
-test("verifyWake reports the host unreachable after the timeout", async () => {
-  useFake(() => ({ status: 1, stdout: "", stderr: "" }));
-
-  const result = await verifyWake({ host: "remote-host", timeout: 1000 });
-
-  assert.equal(result.success, false);
-  assert.equal(result.error, "host unreachable");
-  assert.ok(
-    calls.every((call) => call.cmd === "ssh"),
-    "only ssh probes are issued",
-  );
-  assert.ok(calls.length > 1, "the host is probed repeatedly before giving up");
-});
 
 /* ------------------------------------------------------------------------- */
 /* checkAndRotateRemoteFile                                                  */
