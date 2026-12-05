@@ -33,7 +33,7 @@ dans `mise.toml`.
 | `src/shared/tmp.js`      | Répertoire de travail : `<tmp système>/.vstream` (transitoire) |
 | `src/modules/scrape-web` | Web scraping (cheerio)                                         |
 | `src/modules/github`     | Récupération de code source depuis GitHub (@octokit/rest)      |
-| `src/modules/ssh-push`   | Copie et remplacement sur un hôte SSH (node-ssh)               |
+| `src/modules/ssh-push`   | Copie et remplacement sur un hôte SSH (`spawnSync` ssh/scp)    |
 
 Chaque module est indépendant : son propre `main.js`, son CLI, son répertoire `test/`,
 et il s'exécute seul.
@@ -68,5 +68,5 @@ et il s'exécute seul.
 ## Interdits
 
 - Pas de nouvelle dépendance sans le signaler.
-- Le module `ssh-push` exécute des opérations SSH réelles (wake, ls, mv, scp) ; il ne tourne **jamais** en mode sec. Ne jamais cibler l'hôte de production — utiliser une clé dédiée d'automatisation et vérifier les clés de hôte avec `StrictHostKeyChecking=accept-new`.
+- Le module `ssh-push` exécute des opérations SSH réelles (wake, ls, mv, scp). Ne jamais cibler l'hôte de production — utiliser une clé dédiée d'automatisation et vérifier les clés de hôte avec `StrictHostKeyChecking=accept-new`.
 - Ne jamais pousser `.env`, `node_modules/` ni les fichiers de couverture.

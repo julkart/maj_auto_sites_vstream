@@ -66,11 +66,11 @@ maj_auto_sites_vstream/
 
 ### Modules
 
-| Module       | Rôle                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------ |
-| `scrape-web` | Web scraping (cheerio)                                                                     |
-| `github`     | Récupération de code source depuis GitHub (@octokit/rest)                                  |
-| `ssh-push`   | Copie et remplacement sur un hôte SSH (node-ssh) ; opérations réelles, pas de mode dry-run |
+| Module       | Rôle                                                                             |
+| ------------ | -------------------------------------------------------------------------------- |
+| `scrape-web` | Web scraping (cheerio)                                                           |
+| `github`     | Récupération de code source depuis GitHub (@octokit/rest)                        |
+| `ssh-push`   | Copie et remplacement sur un hôte SSH (`spawnSync` ssh/scp) ; opérations réelles |
 
 **Pipeline :** `scrape-web` (données web) et `github` (code source) alimentent
 `ssh-push`, qui déploie le résultat sur l'hôte distant.
@@ -104,6 +104,14 @@ autorisée (ex. `--to` sans `--pull`) produit une erreur d'usage (sortie 1).
    préservées). Une entrée en échec garde son URL et la boucle continue ;
    seul un échec majeur (pull, copie, parse, écriture, push) stoppe le
    pipeline.
+
+   **Cache du répertoire :** `scrape-web` met en cache le répertoire de
+   sites (fichier `os.tmpdir()/.vstream/scrape-cache.json`, TTL 24 h). La
+   première invocation d'un run le télécharge ; les suivantes le lisent sans
+   HTTP — essentiel ici, car le pipeline lance un processus CLI **par site**
+   (sans cache, il refetcherait les ~525 sites à chaque site). Le pipeline
+   vide le cache au démarrage de chaque run ; pour une invocation
+   standalone, le cache expire après le TTL (`SCRAPE_CACHE_TTL_MS`).
 4. Pousse `sites.json` vers l'hôte distant (module `ssh-push`).
 
 **Pourquoi commander ici ?** Le CLI de niveau supérieur a des modes
@@ -260,6 +268,6 @@ délègue.
 - Le dépôt `julkart/maj_auto_sites_vstream` est sur GitHub ; les opérations git passent par
   SSH (clé `.ssh/id_ed25519_github`, host `github` de `.ssh/config`), et
   `mise run push` pousse les commits vers l'origine.
-- `ssh-push` exécute des opérations SSH réelles (wake, ls, mv, scp) ; il n'existe pas de mode dry-run. Ne jamais cibler l'hôte de production : utiliser une clé dédiée d'automatisation et vérifier les clés de hôte avec `StrictHostKeyChecking=accept-new`.
+- `ssh-push` exécute des opérations SSH réelles (wake, ls, mv, scp). Ne jamais cibler l'hôte de production : utiliser une clé dédiée d'automatisation et vérifier les clés de hôte avec `StrictHostKeyChecking=accept-new`.
 - Le scraping respecte `robots.txt`, avec un délai et une limite de concurrence
   configurables (`SCRAPE_DELAY_MS`, `SCRAPE_CONCURRENCY`).
