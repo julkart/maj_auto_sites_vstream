@@ -187,10 +187,13 @@ export async function copyToRemote({ src = "", host = "", dest = "", filename = 
 
   if (r.status !== 0) {
     const err = (r.stderr || r.stdout || "").toString().trim();
-    // Si une erreur de passphrase apparaît, la signaler clairement sans exposer le fichier.
+    // Si une erreur de passphrase apparaît, la signaler clairement sans exposer
+    // le fichier : scp hérite du stdin du parent, donc un prompt interactif
+    // bloque le pipeline. Solution : clé d'automatisation sans passphrase ou
+    // exécution sous ssh-agent.
     if (/passphrase/i.test(err)) {
       logger.info(
-        "scp rejected the local identity: a passphrase is required; provide one via --passphrase-file",
+        "scp rejected the local identity: a passphrase is required; use an unencrypted automation key or run under ssh-agent",
       );
     }
     return { success: false, error: `SCP failed: ${err}` };
