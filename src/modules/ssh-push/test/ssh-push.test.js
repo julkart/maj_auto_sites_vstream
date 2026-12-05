@@ -12,7 +12,10 @@
 
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
+import fs from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
+import os from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, mock, test } from "node:test";
 
 import {
@@ -47,9 +50,24 @@ let fake;
  */
 let virtualNow;
 
-beforeEach(() => {
+/**
+ * Per-test staged source file: a real file at a real path, created per test.
+ * @type {string}
+ */
+let src;
+
+/**
+ * Directory holding the staged source (also used as the "not a regular file" case).
+ * @type {string}
+ */
+let srcDir;
+
+beforeEach(async () => {
   calls = [];
   virtualNow = 0;
+  srcDir = await fs.mkdtemp(`${os.tmpdir()}/ssh-push-test-`);
+  src = path.join(srcDir, "sites.json");
+  await fs.writeFile(src, "{}");
   fake = (cmd = "", args = []) => {
     calls.push({ cmd, args });
     if (cmd === "wakeonlan") return { status: 0, stdout: "", stderr: "" };
@@ -71,9 +89,10 @@ beforeEach(() => {
   syncBuiltinESMExports(); // propagates the fake to `import { spawnSync }`
 });
 
-afterEach(() => {
+afterEach(async () => {
   mock.restoreAll();
   syncBuiltinESMExports(); // restores the original bindings
+  await fs.rm(srcDir, { recursive: true, force: true });
 });
 
 /**
@@ -257,7 +276,7 @@ test("checkAndRotateRemoteFile reports a failure when the rotation fails", async
 
 test("copyToRemote copies the source file to the remote destination", async () => {
   const result = await copyToRemote({
-    src: "/tmp/sites.json",
+    src,
     host: "remote-host",
     dest: "/var/home/user",
     filename: "sites.json",
@@ -272,7 +291,7 @@ test("copyToRemote copies the source file to the remote destination", async () =
         "ConnectTimeout=5",
         "-o",
         "StrictHostKeyChecking=accept-new",
-        "/tmp/sites.json",
+        src,
         "remote-host:/var/home/user/sites.json",
       ],
     },
@@ -283,7 +302,7 @@ test("copyToRemote reports the stderr message when SCP fails", async () => {
   useFake(() => ({ status: 1, stdout: "", stderr: "scp: transfer failed" }));
 
   const result = await copyToRemote({
-    src: "/tmp/sites.json",
+    src,
     host: "remote-host",
     dest: "/var/home/user",
     filename: "sites.json",
@@ -291,6 +310,34 @@ test("copyToRemote reports the stderr message when SCP fails", async () => {
 
   assert.equal(result.success, false);
   assert.equal(result.error, "SCP failed: scp: transfer failed");
+});
+
+test("copyToRemote fails when the local source is missing", async () => {
+  const missing = path.join(srcDir, "missing.json");
+
+  const result = await copyToRemote({
+    src: missing,
+    host: "remote-host",
+    dest: "/var/home/user",
+    filename: "sites.json",
+  });
+
+  assert.equal(result.success, false);
+  assert.match(result.error ?? "", /local source not found/);
+  assert.equal(calls.length, 0, "no scp call is attempted");
+});
+
+test("copyToRemote fails when the local source is not a regular file", async () => {
+  const result = await copyToRemote({
+    src: srcDir,
+    host: "remote-host",
+    dest: "/var/home/user",
+    filename: "sites.json",
+  });
+
+  assert.equal(result.success, false);
+  assert.equal(result.error, `${srcDir} is not a regular file`);
+  assert.equal(calls.length, 0, "no scp call is attempted");
 });
 
 /* ------------------------------------------------------------------------- */
@@ -301,7 +348,7 @@ test("pushSitesFile completes wake, verify, rotation and copy", async () => {
   const result = await pushSitesFile({
     mac: "AA:BB:CC:DD:EE:FF",
     host: "remote-host",
-    src: "/tmp/sites.json",
+    src,
     dest: "/var/home/user",
     filename: "sites.json",
   });
@@ -326,7 +373,7 @@ test("pushSitesFile aborts when wakeonlan is missing", async () => {
   const result = await pushSitesFile({
     mac: "AA:BB:CC:DD:EE:FF",
     host: "remote-host",
-    src: "/tmp/sites.json",
+    src,
     dest: "/var/home/user",
     filename: "sites.json",
   });
@@ -348,7 +395,7 @@ test("pushSitesFile aborts when the host stays unreachable", async () => {
   const result = await pushSitesFile({
     mac: "AA:BB:CC:DD:EE:FF",
     host: "remote-host",
-    src: "/tmp/sites.json",
+    src,
     dest: "/var/home/user",
     filename: "sites.json",
   });
@@ -376,7 +423,7 @@ test("pushSitesFile aborts when the remote rotation fails", async () => {
   const result = await pushSitesFile({
     mac: "AA:BB:CC:DD:EE:FF",
     host: "remote-host",
-    src: "/tmp/sites.json",
+    src,
     dest: "/var/home/user",
     filename: "sites.json",
   });
@@ -398,7 +445,7 @@ test("pushSitesFile aborts when the SCP copy fails", async () => {
   const result = await pushSitesFile({
     mac: "AA:BB:CC:DD:EE:FF",
     host: "remote-host",
-    src: "/tmp/sites.json",
+    src,
     dest: "/var/home/user",
     filename: "sites.json",
   });
