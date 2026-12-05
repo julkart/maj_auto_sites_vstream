@@ -1,14 +1,22 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
+import { dataDir } from "#shared/tmp.js";
+
 import {
+  cacheFilePath,
   EXIT,
   extractBasename,
   fetchSites,
+  invalidateCache,
   normalizeUrl,
+  readCache,
   resolveSiteUrl,
   resolveUrl,
   searchSites,
+  writeCache,
 } from "../index.js";
 import { run } from "../main.js";
 
@@ -130,6 +138,27 @@ function makeSite(name, url, description) {
     current_url: { url },
   };
   return description === undefined ? base : { ...base, description };
+}
+
+/**
+ * Run `fn` while `process.env[name]` is set to `value` (or deleted when
+ * `value` is null), restoring the original value afterwards.
+ *
+ * @param {string} name
+ * @param {string | null} value
+ * @param {() => void | Promise<void>} fn
+ * @returns {Promise<void>}
+ */
+async function withEnvVar(name, value, fn) {
+  const original = process.env[name];
+  if (value === null) delete process.env[name];
+  else process.env[name] = value;
+  try {
+    await fn();
+  } finally {
+    if (original === undefined) delete process.env[name];
+    else process.env[name] = original;
+  }
 }
 
 test("extractBasename reduces a URL-like string to its domain label", () => {
@@ -255,6 +284,7 @@ test("resolveUrl prints the resolved URL and exits 0", async () => {
       delayMs: 0,
       fetchImpl,
       sleep,
+      invalidate: true,
       logger,
     }),
   );
@@ -279,6 +309,7 @@ test("resolveUrl exits 1 when no site matches", async () => {
       delayMs: 0,
       fetchImpl,
       sleep,
+      invalidate: true,
     }),
   );
   assert.equal(code, EXIT.NOT_FOUND);
@@ -294,6 +325,7 @@ test("resolveUrl exits 2 when the basename cannot be extracted", async () => {
       delayMs: 0,
       fetchImpl,
       sleep,
+      invalidate: true,
     }),
   );
   assert.equal(code, EXIT.ERROR);
@@ -310,6 +342,7 @@ test("resolveUrl exits 2 when the directory cannot be loaded", async () => {
       delayMs: 0,
       maxAttempts: 1,
       fetchImpl: failingFetch,
+      invalidate: true,
     }),
   );
   assert.equal(code, EXIT.ERROR);
@@ -325,6 +358,7 @@ test("resolveUrl exits 1 when the matched site has no resolvable URL", async () 
       delayMs: 0,
       fetchImpl,
       sleep,
+      invalidate: true,
     }),
   );
   assert.equal(code, EXIT.NOT_FOUND);
@@ -359,6 +393,7 @@ test("run() with --url resolves through the fake directory", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = fetchImpl;
   try {
+    await invalidateCache();
     const { code, stdout } = await captureOutput(() =>
       run(["--url", "https://www.wawacity.rentals/stream/xyz"]),
     );
@@ -367,4 +402,62 @@ test("run() with --url resolves through the fake directory", async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("cache: write then read round-trip returns the cached sites", async () => {
+  const tmpPath = "/tmp/scrape-cache-roundtrip.json";
+  const sites = [makeSite("A", "https://a.com")];
+  await writeCache(sites, { filePath: tmpPath, now: 1000 });
+  const read = await readCache({ filePath: tmpPath, ttlMs: 60_000, now: 1001 });
+  assert.deepEqual(read, sites);
+  await fs.rm(tmpPath, { force: true });
+});
+
+test("cache: an expired cache is treated as absent (null)", async () => {
+  const tmpPath = "/tmp/scrape-cache-stale.json";
+  await writeCache([makeSite("A", "https://a.com")], { filePath: tmpPath, now: 0 });
+  const read = await readCache({ filePath: tmpPath, ttlMs: 1000, now: 2000 });
+  assert.equal(read, null, "stale cache is not returned");
+  await fs.rm(tmpPath, { force: true });
+});
+
+test("cache: a corrupt cache file is treated as absent (null)", async () => {
+  const tmpPath = "/tmp/scrape-cache-corrupt.json";
+  await fs.mkdir("/tmp", { recursive: true });
+  await fs.writeFile(tmpPath, "not-json", "utf8");
+  const read = await readCache({ filePath: tmpPath, ttlMs: 1000, now: 0 });
+  assert.equal(read, null, "corrupt cache is not returned");
+  await fs.rm(tmpPath, { force: true });
+});
+
+test("cache: invalidate removes the file silently (idempotent)", async () => {
+  const tmpPath = "/tmp/scrape-cache-invalidate.json";
+  await writeCache([makeSite("A", "https://a.com")], { filePath: tmpPath, now: 0 });
+  await invalidateCache({ filePath: tmpPath });
+  const read = await readCache({ filePath: tmpPath, ttlMs: 1000, now: 0 });
+  assert.equal(read, null, "no cache after invalidation");
+  await invalidateCache({ filePath: tmpPath }); // second call is a no-op
+});
+
+test("cacheFilePath honors SCRAPE_CACHE_PATH when it is set", () => {
+  return withEnvVar("SCRAPE_CACHE_PATH", "/tmp/custom-scrape-cache.json", () => {
+    assert.equal(cacheFilePath(), "/tmp/custom-scrape-cache.json");
+  });
+});
+
+test("cacheFilePath falls back to the data directory when SCRAPE_CACHE_PATH is unset", () => {
+  return withEnvVar("SCRAPE_CACHE_PATH", null, () => {
+    assert.equal(cacheFilePath(), path.join(dataDir(), "scrape-cache.json"));
+  });
+});
+
+test("cache: SCRAPE_CACHE_PATH redirects write/read to the custom file", async () => {
+  const custom = "/tmp/scrape-cache-custom-env.json";
+  await withEnvVar("SCRAPE_CACHE_PATH", custom, async () => {
+    const sites = [makeSite("A", "https://a.com")];
+    await writeCache(sites); // no filePath → resolves via SCRAPE_CACHE_PATH
+    const read = await readCache(); // no filePath → resolves via SCRAPE_CACHE_PATH
+    assert.deepEqual(read, sites);
+  });
+  await fs.rm(custom, { force: true });
 });

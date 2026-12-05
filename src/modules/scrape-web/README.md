@@ -43,7 +43,22 @@ filters client-side. This module does the same, strictly sequentially.
 - strictly sequential requests, one page at a time;
 - a delay between pages (`SCRAPE_DELAY_MS`, default 1000 ms);
 - per-request timeout (15 s) with up to 3 attempts;
-- no cookies, no tracking POST, one directory load per run.
+- no cookies, no tracking POST.
+
+## Site directory cache
+
+The site directory is small, static data. To avoid re-fetching every page on
+each run, the loaded directory is cached in a local file:
+`os.tmpdir()/.vstream/scrape-cache.json`. On the next run the cache is read
+first; if it is fresh it is used and the API is not called. A corrupt or
+expired cache (older than `SCRAPE_CACHE_TTL_MS`) is simply ignored and
+re-fetched. The `--all` pipeline also wipes the cache file at the start of
+every run, so each run starts from a fresh directory.
+
+| Variable              | Description                                 | Default                                  |
+| --------------------- | ------------------------------------------- | ---------------------------------------- |
+| `SCRAPE_CACHE_TTL_MS` | Cache validity in milliseconds (0 disables) | `86400000` (24 h)                        |
+| `SCRAPE_CACHE_PATH`   | Cache file location                         | `os.tmpdir()/.vstream/scrape-cache.json` |
 
 ## Environment
 

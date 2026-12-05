@@ -31,7 +31,7 @@ import pinoPretty from "pino-pretty";
 
 import { dataDir } from "#shared/tmp.js";
 import { pullSitesJson } from "./modules/github/index.js";
-import { resolveUrl } from "./modules/scrape-web/index.js";
+import { invalidateCache, resolveUrl } from "./modules/scrape-web/index.js";
 import { pushSitesFile } from "./modules/ssh-push/index.js";
 
 // Pino logger with pino-pretty for human-readable output
@@ -221,6 +221,14 @@ export async function runAll(options) {
   const dir = dataDir();
   const sitesPath = path.join(dir, SITES_FILE);
   const oldSitesPath = path.join(dir, OLD_SITES_FILE);
+
+  // On invalide le cache du répertoire de sites au démarrage du pipeline :
+  // chaque run part d'un répertoire frais plutôt que de celui laissé par le run
+  // précédent. Le cache étant un fichier, le supprimer ici le vide aussi pour
+  // tous les processus scrape-web lancés à l'étape 3 (premier site). Aucun fichier
+  // présent (premier run) = rien à supprimer (no-op).
+  await invalidateCache();
+  log.info("scrape-web cache invalidated for a fresh run");
 
   // Step 1 — pull sites.json from GitHub and verify it exists.
   log.info("[1/4] pulling sites.json from GitHub");

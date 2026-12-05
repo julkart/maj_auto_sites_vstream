@@ -72,6 +72,9 @@ export function loadGithubEnv() {
  * @typedef {Readonly<{
  *   SCRAPE_BASE_URL: string,
  *   SCRAPE_DELAY_MS: number,
+ *   SCRAPE_CACHE_TTL_MS: number,
+ *   SCRAPE_CACHE_PATH: string | undefined,
+ *   SCRAPE_CACHE_INVALIDATE: "0" | "1",
  * }>} ScrapeEnv
  */
 
@@ -85,6 +88,26 @@ const scrapeEnvSchema = z.object({
    * (default: 1000).
    */
   SCRAPE_DELAY_MS: z.coerce.number().int().min(0).optional(),
+  /**
+   * Optional: on-disk site-directory cache lifetime, in milliseconds
+   * (default: 86400000 = 24 hours). The SPA rarely changes, so repeated CLI
+   * calls reuse the cached directory instead of re-fetching every page. The
+   * pipeline invokes one CLI process per site, so a long TTL means the
+   * directory is fetched once per day rather than once per site.
+   */
+  SCRAPE_CACHE_TTL_MS: z.coerce.number().int().min(0).optional(),
+  /**
+   * Optional: path of the site-directory cache file. Defaults to
+   * `<dataDir>/scrape-cache.json` when unset.
+   */
+  SCRAPE_CACHE_PATH: z.string().min(1).optional(),
+  /**
+   * Optional: when `"1"`, drop the cache before resolving, so the directory
+   * is re-fetched fresh. The `--all` orchestrator already invalidates the
+   * cache once at startup via a direct call, so this variable mainly
+   * matters for standalone `scrape-web` invocations.
+   */
+  SCRAPE_CACHE_INVALIDATE: z.enum(["0", "1"]).optional(),
 });
 
 /**
@@ -108,6 +131,9 @@ export function loadScrapeEnv() {
   const raw = {
     SCRAPE_BASE_URL: emptyToUndefined(process.env.SCRAPE_BASE_URL),
     SCRAPE_DELAY_MS: emptyToUndefined(process.env.SCRAPE_DELAY_MS),
+    SCRAPE_CACHE_TTL_MS: emptyToUndefined(process.env.SCRAPE_CACHE_TTL_MS),
+    SCRAPE_CACHE_PATH: emptyToUndefined(process.env.SCRAPE_CACHE_PATH),
+    SCRAPE_CACHE_INVALIDATE: emptyToUndefined(process.env.SCRAPE_CACHE_INVALIDATE),
   };
   const parsed = scrapeEnvSchema.safeParse(raw);
   if (!parsed.success) {
@@ -119,6 +145,9 @@ export function loadScrapeEnv() {
   return {
     SCRAPE_BASE_URL: parsed.data.SCRAPE_BASE_URL ?? "https://app.oustreamer.com",
     SCRAPE_DELAY_MS: parsed.data.SCRAPE_DELAY_MS ?? 1000,
+    SCRAPE_CACHE_TTL_MS: parsed.data.SCRAPE_CACHE_TTL_MS ?? 86400000,
+    SCRAPE_CACHE_PATH: parsed.data.SCRAPE_CACHE_PATH,
+    SCRAPE_CACHE_INVALIDATE: parsed.data.SCRAPE_CACHE_INVALIDATE ?? "0",
   };
 }
 

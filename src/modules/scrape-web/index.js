@@ -22,10 +22,13 @@
 
 /** @import { ScrapeEnv } from "../../shared/config.js"; */
 
+import fs from "node:fs/promises";
+import path from "node:path";
 import pino from "pino";
 import pinoPretty from "pino-pretty";
 
 import { loadScrapeEnv } from "#shared/config.js";
+import { dataDir } from "#shared/tmp.js";
 
 // Pino logger with pino-pretty for human-readable output.
 // Diagnostics go to stderr (fd 2) so that the resolved URL stays the
@@ -126,6 +129,10 @@ const USER_AGENT =
  *   maxAttempts?: number,
  *   fetchImpl?: typeof fetch,
  *   sleep?: (ms: number) => Promise<void>,
+ *   invalidate?: boolean,
+ *   ttlMs?: number,
+ *   now?: number,
+ *   cacheFilePath?: string,
  *   logger?: Logger,
  * }>} FetchSitesOptions
  */
@@ -381,6 +388,85 @@ export async function fetchSites(options = {}) {
 }
 
 /**
+ * Path of the on-disk site-directory cache file.
+ *
+ * Honors `SCRAPE_CACHE_PATH` when set; otherwise defaults to
+ * `<dataDir>/scrape-cache.json` (e.g. `/tmp/.vstream/scrape-cache.json`).
+ *
+ * @returns {string} The cache file path.
+ */
+export function cacheFilePath() {
+  return loadScrapeEnv().SCRAPE_CACHE_PATH ?? path.join(dataDir(), "scrape-cache.json");
+}
+
+/**
+ * Read the site-directory cache if it exists, is valid, and is fresh.
+ *
+ * @param {{ ttlMs?: number, now?: number, filePath?: string }} [options]
+ *   TTL in milliseconds (defaults to the `SCRAPE_CACHE_TTL_MS` env value),
+ *   the current time in milliseconds, and the cache file path.
+ * @returns {Promise<Site[] | null>} The cached sites when the cache is
+ *   present, valid, and fresh; `null` when the cache is absent, corrupt,
+ *   or stale.
+ */
+export async function readCache(options = {}) {
+  const env = loadScrapeEnv();
+  const ttlMs = options.ttlMs ?? env.SCRAPE_CACHE_TTL_MS;
+  const now = options.now ?? Date.now();
+  const filePath = options.filePath ?? cacheFilePath();
+  let raw;
+  try {
+    raw = await fs.readFile(filePath, "utf8");
+  } catch {
+    return null; // absent or unreadable
+  }
+  /** @type {{ fetchedAt?: unknown, sites?: Site[] }} */
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return null; // corrupt
+  }
+  const fetchedAt = Number(body.fetchedAt);
+  if (!Number.isFinite(fetchedAt) || now - fetchedAt > ttlMs) {
+    return null; // missing timestamp or stale
+  }
+  if (!Array.isArray(body.sites)) {
+    return null;
+  }
+  return body.sites;
+}
+
+/**
+ * Write the site directory to the on-disk cache.
+ *
+ * @param {Site[]} sites Sites to cache.
+ * @param {{ now?: number, filePath?: string }} [options] Current time in
+ *   milliseconds and the cache file path.
+ * @returns {Promise<void>}
+ */
+export async function writeCache(sites, options = {}) {
+  const now = options.now ?? Date.now();
+  const filePath = options.filePath ?? cacheFilePath();
+  // Ensure the parent directory exists. For the default path this is
+  // dataDir(); for a custom SCRAPE_CACHE_PATH it may be a directory that
+  // does not exist yet.
+  await fs.mkdir(path.dirname(filePath), { recursive: true });
+  await fs.writeFile(filePath, JSON.stringify({ fetchedAt: now, sites }), "utf8");
+}
+
+/**
+ * Invalidate the site-directory cache by removing the file silently.
+ *
+ * @param {{ filePath?: string }} [options] The cache file path.
+ * @returns {Promise<void>}
+ */
+export async function invalidateCache(options = {}) {
+  const filePath = options.filePath ?? cacheFilePath();
+  await fs.rm(filePath, { force: true });
+}
+
+/**
  * Resolve a URL-like string against the site directory.
  *
  * Prints the resolved URL on stdout and diagnostics on stderr.
@@ -401,23 +487,38 @@ export async function resolveUrl(raw, options = {}) {
   const env = loadScrapeEnv();
   const baseUrl = options.baseUrl ?? env.SCRAPE_BASE_URL;
   const delayMs = options.delayMs ?? env.SCRAPE_DELAY_MS;
+  const invalidate = options.invalidate ?? env.SCRAPE_CACHE_INVALIDATE === "1";
+  const ttlMs = options.ttlMs ?? env.SCRAPE_CACHE_TTL_MS;
+  const now = options.now;
+  const filePath = options.cacheFilePath;
 
-  log.info(`[1/3] Loading site directory from ${baseUrl} ...`);
-  let sites;
-  try {
-    sites = await fetchSites({
-      baseUrl,
-      delayMs,
-      timeoutMs: options.timeoutMs,
-      maxAttempts: options.maxAttempts,
-      fetchImpl: options.fetchImpl,
-      sleep: options.sleep,
-    });
-  } catch (error) {
-    log.error(`resolveUrl: ${error instanceof Error ? error.message : error}`);
-    return EXIT.ERROR;
+  if (invalidate) {
+    await invalidateCache({ filePath });
   }
-  log.info(`      ${sites.length} site(s) loaded`);
+
+  const cached = await readCache({ ttlMs, now, filePath });
+  let sites;
+  if (cached !== null) {
+    sites = cached;
+    log.info(`[1/3] Site directory read from cache: ${sites.length} site(s) (no HTTP)`);
+  } else {
+    log.info(`[1/3] Loading site directory from ${baseUrl} ...`);
+    try {
+      sites = await fetchSites({
+        baseUrl,
+        delayMs,
+        timeoutMs: options.timeoutMs,
+        maxAttempts: options.maxAttempts,
+        fetchImpl: options.fetchImpl,
+        sleep: options.sleep,
+      });
+    } catch (error) {
+      log.error(`resolveUrl: ${error instanceof Error ? error.message : error}`);
+      return EXIT.ERROR;
+    }
+    log.info(`      ${sites.length} site(s) loaded`);
+    await writeCache(sites, { now, filePath });
+  }
 
   log.info(`[2/3] Searching "${basename}" (domain label first, then text) ...`);
   const matches = searchSites(sites, basename);
